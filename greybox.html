@@ -223,14 +223,16 @@
           const n = rand() - .5;
           const grain = kind === 'metal'
             ? Math.sin(y * .82 + Math.sin(x * .021) * 1.6) * 4.2 + Math.sin(y * 2.8) * 1.4 + n * 5.5
-            : Math.sin(x * .026 + Math.sin(y * .018) * 2.1) * 5.0 + Math.cos(y * .031 - x * .014) * 3.5 + n * 9.0;
-          const base = kind === 'metal' ? 190 : 174;
+            : kind === 'concrete'
+              ? Math.sin(x * .041 + Math.sin(y * .026) * 1.3) * 2.8 + Math.sin(y * .19 + x * .009) * 1.7 + n * 4.2
+              : Math.sin(x * .026 + Math.sin(y * .018) * 2.1) * 5.0 + Math.cos(y * .031 - x * .014) * 3.5 + n * 9.0;
+          const base = kind === 'metal' ? 190 : kind === 'concrete' ? 116 : 174;
           const v = Math.max(0, Math.min(255, base + grain));
           colorData.data[k] = v; colorData.data[k + 1] = Math.min(255, v + 2);
           colorData.data[k + 2] = Math.min(255, v + 4); colorData.data[k + 3] = 255;
           const h = Math.max(0, Math.min(255, 128 + grain * (kind === 'metal' ? 1.7 : 1.35) + n * 8));
           heightData.data[k] = heightData.data[k + 1] = heightData.data[k + 2] = h; heightData.data[k + 3] = 255;
-          const rv = kind === 'metal' ? 108 + Math.abs(n) * 38 + Math.abs(Math.sin(y * .11)) * 7 : 154 + Math.abs(n) * 28 + grain * .6;
+          const rv = kind === 'metal' ? 108 + Math.abs(n) * 38 + Math.abs(Math.sin(y * .11)) * 7 : kind === 'concrete' ? 218 + Math.abs(n) * 18 : 154 + Math.abs(n) * 28 + grain * .6;
           roughData.data[k] = roughData.data[k + 1] = roughData.data[k + 2] = Math.max(0, Math.min(255, rv));
           roughData.data[k + 3] = 255;
         }
@@ -281,8 +283,9 @@
     scene.environmentIntensity = .72;
     const metalMaps = makeSurfaceMaps('metal');
     const stoneMaps = makeSurfaceMaps('stone');
-    const wallMaps = bindSurfaceMaps(metalMaps, 2.4, 1.35);
-    const floorMaps = bindSurfaceMaps(stoneMaps, 5.5, 5.5);
+    const concreteMaps = makeSurfaceMaps('concrete');
+    const wallMaps = bindSurfaceMaps(concreteMaps, 3.1, 2.1);
+    const floorMaps = bindSurfaceMaps(stoneMaps, 4.6, 4.6);
     const detailMaps = bindSurfaceMaps(metalMaps, 1.25, 1.15);
 
     const hemi = new THREE.HemisphereLight(0xdce3e8, 0x151a1e, .54);
@@ -300,10 +303,10 @@
     rimLight.position.set(10, 8, -24); scene.add(rimLight);
 
     const mats = {
-      floor: new THREE.MeshStandardMaterial({ color: 0x252c30, ...floorMaps, roughness: .39, metalness: .18, bumpScale: .018, envMapIntensity: .78 }),
-      floorAlt: new THREE.MeshStandardMaterial({ color: 0x30383d, ...floorMaps, roughness: .42, metalness: .22, bumpScale: .016, envMapIntensity: .72 }),
-      wall: new THREE.MeshStandardMaterial({ color: 0x566168, ...wallMaps, roughness: .43, metalness: .52, bumpScale: .012, envMapIntensity: .88, side: THREE.DoubleSide }),
-      wallDark: new THREE.MeshStandardMaterial({ color: 0x252c31, ...wallMaps, roughness: .36, metalness: .68, bumpScale: .014, envMapIntensity: .9, side: THREE.DoubleSide }),
+      floor: new THREE.MeshStandardMaterial({ color: 0x1c2226, ...floorMaps, roughness: .31, metalness: .22, bumpScale: .022, envMapIntensity: .88 }),
+      floorAlt: new THREE.MeshStandardMaterial({ color: 0x252c30, ...floorMaps, roughness: .34, metalness: .18, bumpScale: .02, envMapIntensity: .82 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0x343c41, ...wallMaps, roughness: .82, metalness: .075, bumpScale: .028, envMapIntensity: .55, side: THREE.DoubleSide }),
+      wallDark: new THREE.MeshStandardMaterial({ color: 0x191f23, ...wallMaps, roughness: .78, metalness: .12, bumpScale: .026, envMapIntensity: .62, side: THREE.DoubleSide }),
       trim: new THREE.MeshStandardMaterial({ color: 0xa7b1b7, ...detailMaps, roughness: .27, metalness: .78, bumpScale: .008, envMapIntensity: 1.12 }),
       feature: new THREE.MeshStandardMaterial({ color: 0x5d676d, ...detailMaps, roughness: .34, metalness: .66, bumpScale: .012, envMapIntensity: .92 }),
       featureDark: new THREE.MeshStandardMaterial({ color: 0x252c31, ...detailMaps, roughness: .31, metalness: .76, bumpScale: .012, envMapIntensity: .95 }),
@@ -467,6 +470,33 @@
       const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,6,false),material);
       parent.add(mesh);return mesh;
     }
+    function addCurvedPanel(parent,cx,cz,radius,startAngle,endAngle,yBottom,yTop,material,segments=72,opts={}) {
+      const positions=[],uvs=[],indices=[];
+      for(let i=0;i<=segments;i++){
+        const t=i/segments,a=startAngle+(endAngle-startAngle)*t,x=cx+radius*Math.cos(a),z=cz+radius*Math.sin(a);
+        positions.push(x,yBottom,z,x,yTop,z);uvs.push(t,0,t,1);
+        if(i<segments){const p=i*2;indices.push(p,p+2,p+1,p+2,p+3,p+1);}
+      }
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+      geometry.setIndex(indices);geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=opts.castShadow!==false;mesh.receiveShadow=true;parent.add(mesh);
+      if(opts.collision)collisionMeshes.push(mesh);return mesh;
+    }
+    function makeWallInscription(title,lines,x,z,rotationY=0){
+      const c=document.createElement('canvas');c.width=900;c.height=430;const ctx=c.getContext('2d');
+      ctx.clearRect(0,0,c.width,c.height);
+      ctx.fillStyle='rgba(205,216,222,.76)';ctx.font='22px monospace';ctx.fillText('ET-2060  /  PROTOCOL 00',28,46);
+      ctx.fillStyle='#e0e6e9';ctx.font='500 34px "Microsoft YaHei",Arial,sans-serif';ctx.fillText(title,28,112);
+      ctx.fillStyle='rgba(190,201,207,.72)';ctx.font='20px "Microsoft YaHei",Arial,sans-serif';
+      lines.forEach((line,i)=>ctx.fillText(line,28,178+i*46));
+      ctx.fillStyle='rgba(143,39,49,.92)';ctx.fillRect(28,360,210,3);
+      ctx.fillStyle='rgba(176,188,194,.56)';ctx.font='16px monospace';ctx.fillText('ARCHIVE / ACCESS CONTROL / 2060',28,400);
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.25,1.55),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false}));
+      mesh.position.set(x,2.48,z);mesh.rotation.y=rotationY;parent.add(mesh);return mesh;
+    }
     function addCable(x,z,broken=false){
       const upperEnd=broken?2.28:.42,upperLength=4.08-upperEnd;
       const upper=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,upperLength,8),mats.cable);
@@ -530,54 +560,73 @@
     // Normalized coordinates follow the supplied four-room N.T.S. concept plan, not construction dimensions.
     // Room locator viewpoints are deliberately placed just inside each room's entrance,
     // not at the room centroid, so the camera never starts inside the central exhibit placeholder.
-    // 01 — VOICE REGISTRATION: dark intake chamber, suspended glass display and a single voice-capture plinth.
+    // 01 — VOICE REGISTRATION: a dark intake chamber with a suspended curved optical membrane.
     const R01={x:-13.0,z:11.8};
     addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.45,13.15],east:[10.45,13.15]});
     addCorridor([[-19.2,11.8],[-17.1,11.8]],2.7,false);
-    for(let z=8.05;z<15.8;z+=1.18){
-      addBox(world,.045,4.0,.06,mats.featureDark,-16.94,2.08,z,{castShadow:false});
-      addBox(world,.045,4.0,.06,mats.featureDark,-9.06,2.08,z,{castShadow:false});
+    // Concrete wall joints: deep shadow reveals, not decorative bars.
+    for(let x=-16.65;x<-9.25;x+=1.62){
+      addBox(world,.018,4.02,.022,mats.featureDark,x,2.08,7.735,{castShadow:false});
+      addBox(world,.018,4.02,.022,mats.featureDark,x,2.08,15.865,{castShadow:false});
     }
-    // Oversized suspended optical screen: the room's primary visual anchor.
-    addChamferedBox(world,6.95,2.72,.22,mats.black,R01.x,2.72,15.54,.085,{castShadow:false});
-    const intakeGlass=new THREE.Mesh(new THREE.PlaneGeometry(6.62,2.40),mats.glass);
-    intakeGlass.position.set(R01.x,2.72,15.405);world.add(intakeGlass);
-    const registrationCanvas=document.createElement('canvas');registrationCanvas.width=1600;registrationCanvas.height=580;
-    const registrationCtx=registrationCanvas.getContext('2d');
-    const screenWash=registrationCtx.createLinearGradient(0,0,0,580);
-    screenWash.addColorStop(0,'rgba(11,17,21,.82)');screenWash.addColorStop(1,'rgba(8,12,16,.62)');
-    registrationCtx.fillStyle=screenWash;registrationCtx.fillRect(0,0,1600,580);
-    registrationCtx.strokeStyle='rgba(194,207,214,.12)';registrationCtx.lineWidth=1;
-    for(let x=0;x<1600;x+=80){registrationCtx.beginPath();registrationCtx.moveTo(x,0);registrationCtx.lineTo(x,580);registrationCtx.stroke();}
-    for(let y=0;y<580;y+=58){registrationCtx.beginPath();registrationCtx.moveTo(0,y);registrationCtx.lineTo(1600,y);registrationCtx.stroke();}
-    registrationCtx.fillStyle='#a9b7be';registrationCtx.font='24px monospace';registrationCtx.fillText('ET-2060   /   PUBLIC EXPRESSION ADMISSION ACT',74,72);
-    registrationCtx.fillStyle='#eef2f3';registrationCtx.font='500 66px "Microsoft YaHei",Arial,sans-serif';registrationCtx.fillText('公共表达准入核验',74,190);
-    registrationCtx.fillStyle='#c2ccd1';registrationCtx.font='30px "Microsoft YaHei",Arial,sans-serif';registrationCtx.fillText('凡拟向第三方公开之言论，须经声纹建档与合规收敛。',76,258);
-    registrationCtx.fillStyle='#87959c';registrationCtx.font='21px monospace';registrationCtx.fillText('PROTOCOL 00   /   VOICE TRACE   /   IDENTITY RECORD',76,318);
-    registrationCtx.strokeStyle='rgba(212,224,230,.76)';registrationCtx.lineWidth=2.2;registrationCtx.beginPath();
-    for(let x=0;x<1420;x+=4){const y=420+Math.sin(x*.018)*27+Math.sin(x*.047)*12+Math.sin(x*.006)*34;if(x===0)registrationCtx.moveTo(76+x,y);else registrationCtx.lineTo(76+x,y);}
-    registrationCtx.stroke();
-    registrationCtx.strokeStyle='rgba(143,39,49,.9)';registrationCtx.lineWidth=2;registrationCtx.beginPath();registrationCtx.moveTo(76,500);registrationCtx.lineTo(1518,500);registrationCtx.stroke();
-    registrationCtx.fillStyle='#9aa8af';registrationCtx.font='18px monospace';registrationCtx.fillText('RAW SPEECH  /  CAPTURED BEFORE NORMALIZATION',76,545);
+    addBox(world,7.55,.018,.025,mats.featureDark,-13.0,.62,7.735,{castShadow:false});
+    addBox(world,7.55,.018,.025,mats.featureDark,-13.0,3.72,15.865,{castShadow:false});
+    const slotMat=new THREE.MeshBasicMaterial({color:0xdce5e9,transparent:true,opacity:.52});
+    addBox(world,.028,3.35,.035,slotMat,-16.15,2.2,7.735,{castShadow:false});
+    addBox(world,.028,3.35,.035,slotMat,-16.15,2.2,15.865,{castShadow:false});
+    makeWallInscription('PUBLIC EXPRESSION ADMISSION ACT',[
+      'All speech intended for public release must undergo',
+      'archival and compliance review before publication.',
+      'Everyday remarks are registered as public data.'
+    ],-15.95,15.825,Math.PI);
+    makeWallInscription('THRESHOLD & LIABILITY',[
+      'Beyond the 65% echo threshold, raw voice links are',
+      'permanently sealed and irreversible.',
+      'The signatory assumes full independent liability.'
+    ],-15.95,7.775,0);
+    // Suspended curved glass display: its curvature is part of the architecture.
+    const displayCx=-4.3,displayRadius=8.2,displayA0=2.75,displayA1=3.53;
+    const displayGlass=new THREE.MeshPhysicalMaterial({color:0xaab8bf,roughness:.13,metalness:.025,transmission:.38,thickness:.055,ior:1.48,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.0});
+    addCurvedPanel(world,displayCx,R01.z,displayRadius,displayA0,displayA1,1.42,4.02,displayGlass,96);
+    const registrationCanvas=document.createElement('canvas');registrationCanvas.width=1800;registrationCanvas.height=680;
+    const registrationCtx=registrationCanvas.getContext('2d');registrationCtx.clearRect(0,0,1800,680);
+    registrationCtx.strokeStyle='rgba(220,229,233,.68)';registrationCtx.lineWidth=2;registrationCtx.strokeRect(34,28,1732,624);
+    registrationCtx.fillStyle='#dce4e8';registrationCtx.font='24px monospace';registrationCtx.fillText('+  ET-2060  //  PROTOCOL 00',72,82);
+    registrationCtx.textAlign='right';registrationCtx.fillText('CHAMBER 01  ·  VOICE REGISTRATION  +',1728,82);registrationCtx.textAlign='left';
+    registrationCtx.fillStyle='#eef2f3';registrationCtx.font='500 58px "Microsoft YaHei",Arial,sans-serif';registrationCtx.textAlign='center';registrationCtx.fillText('欢迎来到 2060 回声阈值核验中心',900,180);
+    registrationCtx.fillStyle='#c5d0d5';registrationCtx.font='27px "Microsoft YaHei",Arial,sans-serif';registrationCtx.fillText('获取《公共言论发表许可证书》前，请按住下方面感应环回述拟公开言论',900,232);
+    registrationCtx.strokeStyle='rgba(214,225,231,.68)';registrationCtx.lineWidth=1.7;
+    for(let i=0;i<21;i++){
+      registrationCtx.beginPath();
+      for(let x=0;x<=1550;x+=5){const t=x/1550,amp=16+Math.sin(t*Math.PI*2)*24,y=395+Math.sin(t*8.5+i*.18)*amp+Math.sin(t*19+i*.32)*7+i*1.15;if(x===0)registrationCtx.moveTo(125+x,y);else registrationCtx.lineTo(125+x,y);}
+      registrationCtx.stroke();
+    }
+    registrationCtx.strokeStyle='rgba(143,39,49,.96)';registrationCtx.lineWidth=2.5;registrationCtx.beginPath();registrationCtx.moveTo(125,420);registrationCtx.lineTo(1675,420);registrationCtx.stroke();
+    registrationCtx.fillStyle='#9daab1';registrationCtx.font='18px monospace';registrationCtx.fillText('PROTOCOL 00  /  STANDBY',72,585);
+    registrationCtx.textAlign='right';registrationCtx.fillText('[ HOLD TO SPEAK ]',1728,585);registrationCtx.textAlign='left';
     const registrationTexture=new THREE.CanvasTexture(registrationCanvas);registrationTexture.colorSpace=THREE.SRGBColorSpace;
-    const screenData=new THREE.Mesh(new THREE.PlaneGeometry(6.46,2.30),new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.94,side:THREE.DoubleSide,depthWrite:false}));
-    screenData.position.set(R01.x,2.72,15.382);world.add(screenData);
-    addBox(world,6.98,.028,.045,mats.trim,R01.x,4.09,15.38,{castShadow:false});
-    addBox(world,6.98,.028,.045,mats.trim,R01.x,1.35,15.38,{castShadow:false});
-    addBox(world,.028,2.70,.045,mats.trim,R01.x-3.47,2.72,15.38,{castShadow:false});
-    addBox(world,.028,2.70,.045,mats.trim,R01.x+3.47,2.72,15.38,{castShadow:false});
-    addTubeLine(world,[[R01.x-2.62,4.12,15.58],[R01.x-2.62,4.23,15.58]],.012,mats.cable,8);
-    addTubeLine(world,[[R01.x+2.62,4.12,15.58],[R01.x+2.62,4.23,15.58]],.012,mats.cable,8);
-    addTubeLine(world,[[R01.x-2.9,2.12,15.365],[R01.x+2.9,2.12,15.365]],.006,mats.glowRed,48);
-    // Monolithic chamfered intake plinth with one restrained tactile capture ring.
-    addChamferedBox(world,2.12,.88,1.46,mats.black,R01.x,.48,10.55,.09);
-    addChamferedBox(world,2.22,.085,1.54,mats.trim,R01.x,.94,10.55,.045,{castShadow:false});
-    const micRing=new THREE.Mesh(new THREE.TorusGeometry(.39,.018,10,88),mats.glowWhite);
-    micRing.rotation.x=-Math.PI/2;micRing.position.set(R01.x,1.01,10.55);world.add(micRing);
-    const micCore=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.035,40),mats.glowRed);
-    micCore.position.set(R01.x,1.005,10.55);world.add(micCore);
-    const intakeLight=new THREE.PointLight(0xc9d8df,1.05,5,2);intakeLight.position.set(R01.x,1.9,10.5);world.add(intakeLight);
-    addLabel('01 / 认知登记站','VOICE REGISTRATION · RAW INPUT',R01.x,3.65,11.8,.95);
+    const displayDataMat=new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.93,side:THREE.DoubleSide,depthWrite:false});
+    addCurvedPanel(world,displayCx,R01.z,displayRadius-.035,displayA0,displayA1,1.46,3.98,displayDataMat,96,{castShadow:false});
+    const arcPoints=(radius,y)=>{const a=[];for(let i=0;i<=96;i++){const t=i/96,ang=displayA0+(displayA1-displayA0)*t;a.push([displayCx+radius*Math.cos(ang),y,R01.z+radius*Math.sin(ang)]);}return a;};
+    addTubeLine(world,arcPoints(displayRadius+.025,4.04),.012,mats.trim,160);
+    addTubeLine(world,arcPoints(displayRadius+.025,1.40),.009,mats.trim,160);
+    addTubeLine(world,arcPoints(displayRadius-.045,2.72),.006,mats.glowRed,160);
+    [0,.5,1].forEach(t=>{
+      const a=displayA0+(displayA1-displayA0)*t,x=displayCx+displayRadius*Math.cos(a),z=R01.z+displayRadius*Math.sin(a);
+      addTubeLine(world,[[x,4.18,z],[x,4.03,z]],.018,mats.cable,8);
+      const anchor=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.10,12),mats.trim);anchor.position.set(x,4.19,z);world.add(anchor);
+    });
+    // Monolithic black-stone voice capture plinth, with a tactile optical pickup ring.
+    addChamferedBox(world,2.35,.98,1.62,mats.black,-15.35,.51,11.8,.12,{collision:true});
+    addChamferedBox(world,2.42,.075,1.68,mats.trim,-15.35,1.035,11.8,.055,{castShadow:false});
+    const micRing=new THREE.Mesh(new THREE.TorusGeometry(.43,.021,10,96),mats.glowWhite);
+    micRing.rotation.x=-Math.PI/2;micRing.position.set(-15.35,1.085,11.8);world.add(micRing);
+    const micInner=new THREE.Mesh(new THREE.TorusGeometry(.28,.012,8,80),mats.trim);
+    micInner.rotation.x=-Math.PI/2;micInner.position.set(-15.35,1.088,11.8);world.add(micInner);
+    const micCore=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,.025,40),mats.glowRed);
+    micCore.position.set(-15.35,1.085,11.8);world.add(micCore);
+    const intakeLight=new THREE.PointLight(0xc9d8df,.72,4.5,2);intakeLight.position.set(-15.35,1.7,11.8);world.add(intakeLight);
+    addLabel('01 / 认知登记站','VOICE REGISTRATION · RAW INPUT',-13.0,3.78,14.8,.86);
 
     // 02 — UNFORMED ZONE: tall circular chamber, sunken concentric listening well and suspended particle voice cloud.
     const R02={x:8.6,z:9.04,r:7.0};
@@ -615,23 +664,29 @@
     addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z+1.00,{castShadow:false});
     addBox(world,1.65,.08,1.92,mats.pit,R02.x-5.35,.04,R02.z);
 
-    // Tall curved acoustic wall: layered dark stone panels, vertical ribs and thin continuous metal reveals.
-    addArcBand(R02.x,R02.z,6.88,4.55,.72,mats.featureDark,64);
-    addArcBand(R02.x,R02.z,6.88,5.78,.78,mats.wallDark,64);
-    addArcBand(R02.x,R02.z,6.88,6.92,.58,mats.featureDark,64);
-    for(let i=0;i<36;i++){
-      const a=-Math.PI+(i+.5)*Math.PI*2/36;
+    // Tall acoustic chamber: deep mineral wall panels, horizontal shadow reveals and vertical steel ribs.
+    addArcBand(R02.x,R02.z,6.88,.48,.34,mats.featureDark,112);
+    addArcBand(R02.x,R02.z,6.88,1.28,.055,mats.trim,112);
+    addArcBand(R02.x,R02.z,6.88,4.55,.18,mats.featureDark,112);
+    addArcBand(R02.x,R02.z,6.88,5.78,.34,mats.wallDark,112);
+    addArcBand(R02.x,R02.z,6.88,6.92,.48,mats.featureDark,112);
+    for(let i=0;i<48;i++){
+      const a=-Math.PI+(i+.5)*Math.PI*2/48;
       const dWest=Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)));
       const dSouth=Math.abs(Math.atan2(Math.sin(a+Math.PI/2),Math.cos(a+Math.PI/2)));
       if(dWest<.24||dSouth<.25)continue;
-      const x=R02.x+6.86*Math.cos(a),z=R02.z+6.86*Math.sin(a);
-      const rib=addBox(world,.13,7.15,.22,mats.featureDark,x,3.58,z,{castShadow:true});
-      rib.rotation.y=-a-Math.PI/2;
-      const reveal=addBox(world,.025,6.9,.035,mats.trim,x+Math.cos(a)*.13,3.58,z+Math.sin(a)*.13,{castShadow:false});
-      reveal.rotation.y=-a-Math.PI/2;
+      const x=R02.x+6.84*Math.cos(a),z=R02.z+6.84*Math.sin(a);
+      const rib=new THREE.Mesh(new THREE.CylinderGeometry(.035,.052,7.12,10),mats.trim);
+      rib.position.set(x,3.56,z);rib.castShadow=true;rib.receiveShadow=true;world.add(rib);
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.16,12),mats.featureDark);foot.position.set(x,.12,z);world.add(foot);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.10,12),mats.featureDark);cap.position.set(x,7.12,z);world.add(cap);
     }
     addRing(R02.x,R02.z,6.82,.035,mats.trim,4.23);
     addRing(R02.x,R02.z,6.82,.025,mats.trim,6.35);
+    const shaftVolume=new THREE.Mesh(new THREE.CylinderGeometry(.36,.92,4.15,64,1,true),new THREE.MeshBasicMaterial({color:0xdce7ec,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false}));
+    shaftVolume.position.set(R02.x,5.25,R02.z);world.add(shaftVolume);
+    const shaftCore=new THREE.Mesh(new THREE.CylinderGeometry(.018,.045,3.8,16,1,true),new THREE.MeshBasicMaterial({color:0xe7eef1,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));
+    shaftCore.position.set(R02.x,5.25,R02.z);world.add(shaftCore);
 
     // Upper oculus: a heavy annular ceiling leaves a circular aperture directly above the particle cloud.
     const oculus=new THREE.Mesh(new THREE.RingGeometry(1.55,6.98,112),mats.ceiling);
@@ -645,7 +700,7 @@
     const cloudCenter=new THREE.Vector3(R02.x,2.78,R02.z);
     const cloudGroup=new THREE.Group();cloudGroup.position.copy(cloudCenter);world.add(cloudGroup);
     const glowTexture=makeGlowTexture();
-    const particleCount=2850;
+    const particleCount=3400;
     const particleGeometry=new THREE.BufferGeometry();
     const particlePositions=new Float32Array(particleCount*3);
     const particleBase=new Float32Array(particleCount*3);
@@ -662,7 +717,7 @@
       particleBase[i*3]=x;particleBase[i*3+1]=y;particleBase[i*3+2]=z;
       particlePositions[i*3]=x;particlePositions[i*3+1]=y;particlePositions[i*3+2]=z;
       particlePhase[i]=Math.random()*Math.PI*2;
-      const red=Math.random()<.014;
+      const red=Math.random()<.004;
       const c=red?new THREE.Color(0xb51f2b):new THREE.Color().setHSL(.55+Math.random()*.04,.08,.76+Math.random()*.2);
       particleColors[i*3]=c.r;particleColors[i*3+1]=c.g;particleColors[i*3+2]=c.b;
     }
@@ -747,29 +802,37 @@
     // 03 — CONVERGENCE ZONE: suspended metal rods form a decaying waveform, cut by the 65% red datum.
     const R03={x:11.25,z:-9.48};
     addRectRoom(3.72,18.8,-13.48,-5.04,{north:[13.35,15.9],west:[-10.32,-7.87]});
-    for(let x=4.35;x<18.3;x+=1.12){
-      addBox(world,.035,4.0,.055,mats.featureDark,x,2.08,-13.34,{castShadow:false});
-      addBox(world,.035,4.0,.055,mats.featureDark,x,2.08,-5.18,{castShadow:false});
+    // Architectural wall cassettes: large dark mineral panels separated by recessed hairline joints.
+    for(let x=4.2;x<18.3;x+=2.12){
+      addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-13.34,{castShadow:false});
+      addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-5.18,{castShadow:false});
     }
-    addBox(world,14.2,.06,.16,mats.featureDark,11.25,4.12,-9.55,{castShadow:false});
-    const rodCount=128,rodGeometry=new THREE.CylinderGeometry(.018,.022,1,6);
-    const rodField=new THREE.InstancedMesh(rodGeometry,mats.trim,rodCount);
+    addBox(world,14.0,.025,.028,mats.featureDark,11.25,.34,-13.34,{castShadow:false});
+    addBox(world,14.0,.025,.028,mats.featureDark,11.25,3.94,-5.18,{castShadow:false});
+    // Recessed overhead light slot divided by structural cross ribs.
+    const slotLight=new THREE.MeshStandardMaterial({color:0xaebbc1,emissive:0x65747c,emissiveIntensity:.52,roughness:.42,metalness:.24});
+    addBox(world,13.2,.055,.82,slotLight,11.25,4.16,-9.48,{castShadow:false});
+    for(let x=5.0;x<18.0;x+=1.65)addBox(world,.045,.09,.9,mats.featureDark,x,4.14,-9.48,{castShadow:false});
+    // Two suspended, interleaved rows of precision steel fins form a decaying physical waveform.
+    const rodCount=208,rows=2,rodGeometry=new THREE.CylinderGeometry(.018,.026,1,8);
+    const rodField=new THREE.InstancedMesh(rodGeometry,mats.trim,rodCount*rows);
     rodField.castShadow=true;rodField.receiveShadow=true;
     const dummy=new THREE.Object3D();
-    for(let i=0;i<rodCount;i++){
-      const t=i/(rodCount-1),x=4.55+t*13.25;
-      const wave=Math.abs(Math.sin(t*Math.PI*4.25+.18));
-      const length=Math.min(3.82,.22+3.48*Math.exp(-1.48*t)*(.16+.84*wave));
-      dummy.position.set(x,4.03-length/2,-9.48+.055*Math.sin(t*11));
-      dummy.scale.set(1,length,1);dummy.rotation.set(0,0,.004*Math.sin(t*18));dummy.updateMatrix();
-      rodField.setMatrixAt(i,dummy.matrix);
+    for(let row=0;row<rows;row++){
+      for(let i=0;i<rodCount;i++){
+        const t=i/(rodCount-1),x=4.48+t*13.55,wave=Math.abs(Math.sin(t*Math.PI*4.1+.2+row*.22));
+        const envelope=.20+.80*Math.exp(-1.38*t),length=Math.min(3.82,.18+3.55*envelope*(.12+.88*wave));
+        const z=-9.48+(row===0?-.58:.58);
+        dummy.position.set(x,4.02-length/2,z);dummy.scale.set(1,length,1);
+        dummy.rotation.set(.012*Math.sin(t*15+row),0,.012*Math.sin(t*17+row*.7));dummy.updateMatrix();
+        rodField.setMatrixAt(row*rodCount+i,dummy.matrix);
+      }
     }
     world.add(rodField);
-    for(let i=0;i<rodCount;i+=5){
-      const t=i/(rodCount-1),x=4.55+t*13.25,wave=Math.abs(Math.sin(t*Math.PI*4.25+.18));
-      const length=Math.min(3.82,.22+3.48*Math.exp(-1.48*t)*(.16+.84*wave));
-      const cap=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),mats.glowWhite);
-      cap.position.set(x,4.03-length,-9.48+.055*Math.sin(t*11));world.add(cap);
+    for(let i=0;i<rodCount;i+=6){
+      const t=i/(rodCount-1),x=4.48+t*13.55,wave=Math.abs(Math.sin(t*Math.PI*4.1+.2));
+      const length=Math.min(3.82,.18+3.55*(.20+.80*Math.exp(-1.38*t))*(.12+.88*wave));
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.022,8,8),mats.glowWhite);cap.position.set(x,4.02-length,-9.48-.58);world.add(cap);
     }
     addTubeLine(world,[[4.22,2.27,-9.5],[18.22,2.27,-9.5]],.012,mats.glowRed,120);
     const laserBloom=new THREE.Mesh(new THREE.PlaneGeometry(14,.09),new THREE.MeshBasicMaterial({color:0x8c2933,transparent:true,opacity:.075,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
@@ -780,8 +843,8 @@
 
     // 04 — PERMIT EXIT: pale mineral chamber under a large elliptical skylight, a deliberate tonal reversal.
     const R04={x:-8.0,z:-3.68,r:9.8};
-    const exitWallMat=new THREE.MeshStandardMaterial({color:0xb6bec1,...wallMaps,roughness:.56,metalness:.08,bumpScale:.01,envMapIntensity:.72,side:THREE.DoubleSide});
-    const exitFloorMat=new THREE.MeshStandardMaterial({color:0x7b8589,...floorMaps,roughness:.32,metalness:.22,bumpScale:.012,envMapIntensity:.92});
+    const exitWallMat=new THREE.MeshStandardMaterial({color:0xaab3b7,...wallMaps,roughness:.84,metalness:.035,bumpScale:.022,envMapIntensity:.62,side:THREE.DoubleSide});
+    const exitFloorMat=new THREE.MeshStandardMaterial({color:0x777f83,...floorMaps,roughness:.34,metalness:.16,bumpScale:.018,envMapIntensity:.82});
     const exitRimMat=new THREE.MeshStandardMaterial({color:0xd5dde0,...detailMaps,roughness:.25,metalness:.74,bumpScale:.008,emissive:0x252e33,emissiveIntensity:.08,envMapIntensity:1.12});
     // The 03→04 passage enters the circular hall through its south-east portal; the west portal remains the final OUT.
     const exitOpenings=[{center:Math.PI,half:.24},{center:-.586,half:.24}];
@@ -799,17 +862,37 @@
     }
     addEllipseTube(R04.x,R04.z,6.4,8.0,4.22,.22,exitRimMat);
     addEllipseTube(R04.x,R04.z,4.0,6.65,.09,.035,exitRimMat);
-    addBox(world,1.05,1.12,.84,mats.black,R04.x,.56,R04.z);
-    addBox(world,1.12,.075,.9,exitRimMat,R04.x,1.14,R04.z);
-    const sigScreen=new THREE.Mesh(new THREE.BoxGeometry(.88,.48,.045),mats.featureDark);
-    sigScreen.position.set(R04.x,1.43,R04.z-.13);sigScreen.rotation.x=-.24;world.add(sigScreen);
-    addBox(world,.66,.018,.014,mats.glowRed,R04.x,1.46,R04.z-.17,{castShadow:false});
-    const sigRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,96),exitRimMat);
+    addArcBand(R04.x,R04.z,9.48,.34,.055,exitRimMat,128,exitOpenings);
+    addArcBand(R04.x,R04.z,9.48,3.82,.045,exitRimMat,128,exitOpenings);
+    // A solitary, precisely chamfered authorization lectern beneath the oval oculus.
+    addChamferedBox(world,1.72,1.02,1.42,mats.black,R04.x,.53,R04.z,.14,{collision:true});
+    addChamferedBox(world,1.82,.075,1.50,exitRimMat,R04.x,1.08,R04.z,.06,{castShadow:false});
+    const sigCanvas=document.createElement('canvas');sigCanvas.width=1100;sigCanvas.height=680;
+    const sigCtx=sigCanvas.getContext('2d');sigCtx.fillStyle='#11181d';sigCtx.fillRect(0,0,1100,680);
+    sigCtx.strokeStyle='rgba(215,225,230,.62)';sigCtx.lineWidth=3;sigCtx.strokeRect(22,22,1056,636);
+    sigCtx.fillStyle='#a7b5bc';sigCtx.font='22px monospace';sigCtx.fillText('APPENDIX  /  OPTIC PASS & SIGNATURE',58,76);
+    sigCtx.fillStyle='#edf1f3';sigCtx.font='500 44px "Microsoft YaHei",Arial,sans-serif';sigCtx.fillText('持证人激光签认',58,152);
+    sigCtx.fillStyle='#b6c1c7';sigCtx.font='22px monospace';sigCtx.fillText('LASER-ETCHED SIGNATURE  ·  100% INDEPENDENT LIABILITY',58,202);
+    sigCtx.strokeStyle='rgba(143,39,49,.88)';sigCtx.lineWidth=2;sigCtx.strokeRect(58,246,984,238);
+    sigCtx.fillStyle='rgba(186,198,204,.65)';sigCtx.font='18px monospace';sigCtx.fillText('SIGNATORY FIELD  //  04-PERMIT-ACCEPTANCE',82,284);
+    sigCtx.strokeStyle='rgba(220,230,235,.6)';sigCtx.lineWidth=2;sigCtx.beginPath();sigCtx.moveTo(82,440);sigCtx.lineTo(1018,440);sigCtx.stroke();
+    sigCtx.fillStyle='#8f2731';sigCtx.font='italic 24px monospace';sigCtx.fillText('FINAL COMPLIANT OUTPUT',58,550);
+    sigCtx.fillStyle='#c5d0d5';sigCtx.font='20px monospace';sigCtx.fillText('STATUS: READY TO ISSUE PUBLIC EXPRESSION PERMIT',58,602);
+    const sigTexture=new THREE.CanvasTexture(sigCanvas);sigTexture.colorSpace=THREE.SRGBColorSpace;
+    const sigScreen=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.88),new THREE.MeshBasicMaterial({map:sigTexture,side:THREE.DoubleSide}));
+    sigScreen.rotation.x=-Math.PI/2-.16;sigScreen.position.set(R04.x,1.13,R04.z);world.add(sigScreen);
+    const sigFrame=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.94),new THREE.MeshBasicMaterial({color:0x9ca9af,wireframe:true,transparent:true,opacity:.38,side:THREE.DoubleSide}));
+    sigFrame.rotation.copy(sigScreen.rotation);sigFrame.position.copy(sigScreen.position);sigFrame.position.y+=.008;world.add(sigFrame);
+    const sigRing=new THREE.Mesh(new THREE.TorusGeometry(.94,.018,8,112),exitRimMat);
     sigRing.rotation.x=-Math.PI/2;sigRing.position.set(R04.x,.095,R04.z);world.add(sigRing);
+    const sigInnerRing=new THREE.Mesh(new THREE.TorusGeometry(.78,.008,8,112),mats.glowWhite);
+    sigInnerRing.rotation.x=-Math.PI/2;sigInnerRing.position.set(R04.x,.10,R04.z);world.add(sigInnerRing);
     const exitTarget=new THREE.Object3D();exitTarget.position.set(R04.x,0,R04.z);world.add(exitTarget);
     const exitSpot=new THREE.SpotLight(0xffffff,19,34,Math.PI/4,.88,1.2);
     exitSpot.position.set(R04.x,10.5,R04.z);exitSpot.target=exitTarget;exitSpot.castShadow=true;exitSpot.shadow.mapSize.set(1024,1024);scene.add(exitSpot,exitSpot.target);
-    const exitFill=new THREE.PointLight(0xe1e7e8,2.5,24,2);exitFill.position.set(R04.x,3.2,R04.z);scene.add(exitFill);
+    const exitFill=new THREE.PointLight(0xe1e7e8,3.1,24,2);exitFill.position.set(R04.x,3.2,R04.z);scene.add(exitFill);
+    const skylightBounce=new THREE.DirectionalLight(0xe8eef0,.62);skylightBounce.position.set(R04.x+2,8.5,R04.z+3);scene.add(skylightBounce);
+    const floorBounce=new THREE.PointLight(0xcbd5da,.72,16,2);floorBounce.position.set(R04.x-1,1.2,R04.z+1.5);scene.add(floorBounce);
     addLabel('04 / 认知许可出口','PERMIT EXIT · FINAL AUTHORIZATION',R04.x,3.8,R04.z-5.3,.88);
 
     // Three connecting passages preserve the order and relative placement of the supplied plan: 01 → 02 → 03 → 04.
@@ -855,19 +938,23 @@
     const streamMat=new THREE.PointsMaterial({size:.031,map:glowTexture,transparent:true,opacity:.48,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
     const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
     animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
-    const responsibilityPassage=addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35]],2.45,true);
+    const responsibilityPassage=addCorridor([[3.72,-9.1],[2.55,-9.1],[1.25,-9.1],[.12,-9.1]],2.45,true);
     addCorridor([[-17.8,-3.68],[-19.5,-3.68]],2.65,false);
-    // Four responsibility cables hang over the narrow passage. The fourth is severed with a visible 80 cm gap.
-    [2.45,1.65,.85,.05].forEach((x,i)=>addCable(x,-9.1,i===3));
-    addBox(world,3.05,.055,.42,mats.black,1.05,4.16,-9.1,{castShadow:false});
-    addBox(world,2.86,.035,.24,mats.glowWhite,1.05,4.20,-9.1,{castShadow:false});
-    addTubeLine(world,[[2.55,.075,-10.18],[-.22,.075,-10.18]],.012,mats.glowWhite,32);
-    addTubeLine(world,[[2.55,.075,-8.02],[-.22,.075,-8.02]],.012,mats.glowWhite,32);
+    // The 03→04 threshold is a straight bridge aligned with the south-east portal of hall 04.
+    addChamferedBox(world,3.48,.12,1.58,mats.featureDark,1.92,.08,-9.1,.055,{castShadow:false});
+    addTubeLine(world,[[3.58,.16,-9.82],[.22,.16,-9.82]],.018,mats.trim,64);
+    addTubeLine(world,[[3.58,.16,-8.38],[.22,.16,-8.38]],.018,mats.trim,64);
+    // Four responsibility cables are suspended along the bridge; the fourth is visibly severed.
+    [2.85,1.95,1.05,.15].forEach((x,i)=>addCable(x,-9.1,i===3));
+    addBox(world,3.55,.045,.44,mats.black,1.92,4.16,-9.1,{castShadow:false});
+    addBox(world,3.34,.025,.25,mats.glowWhite,1.92,4.20,-9.1,{castShadow:false});
+    addTubeLine(world,[[2.85,.075,-10.18],[.22,.075,-10.18]],.012,mats.glowWhite,32);
+    addTubeLine(world,[[2.85,.075,-8.02],[.22,.075,-8.02]],.012,mats.glowWhite,32);
     addTubeLine(world,[[1.05,.06,-10.2],[1.05,.06,-8.0]],.012,mats.glowRed,24);
     for(let i=0;i<4;i++){
-      const x=2.45-i*.78;
-      addBox(world,.045,2.2,.055,mats.glowWhite,x,2.2,-10.25,{castShadow:false});
-      addBox(world,.045,2.2,.055,mats.glowWhite,x,2.2,-7.95,{castShadow:false});
+      const x=2.85-i*.9;
+      addBox(world,.035,2.2,.045,mats.glowWhite,x,2.2,-10.25,{castShadow:false});
+      addBox(world,.035,2.2,.045,mats.glowWhite,x,2.2,-7.95,{castShadow:false});
     }
     for(let i=10;i<responsibilityPassage.length-8;i+=12){
       const p=responsibilityPassage[i];
@@ -876,8 +963,8 @@
       rib.rotation.y=-Math.atan2(tangent.z,tangent.x);
     }
 
-    // Sound-wave corridor placeholder: repeated vertical fins following the outer bend.
-    for(let i=5;i<soundPassage.length-5;i+=3){
+    // Sound-wave archive passage: thin vertical fins follow the curve with controlled spacing.
+    for(let i=5;i<soundPassage.length-5;i+=4){
       const p=soundPassage[i];
       const t=i/soundPassage.length;
       const h=.78+Math.abs(Math.sin(t*Math.PI*3.2))*1.12;
@@ -905,7 +992,7 @@
       {x:-18.6,z:11.8,yaw:-Math.PI/2,pitch:0,name:'认知登记站',en:'01 / VOICE REGISTRATION'},
       {x:3.65,z:9.04,yaw:-Math.PI/2,pitch:.10,name:'未成形区',en:'02 / UNFORMED ZONE'},
       {x:14.55,z:-6.35,yaw:0.78,pitch:0,name:'判断收敛场',en:'03 / CONVERGENCE ZONE'},
-      {x:-.6,z:-4.35,yaw:Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
+      {x:-.82,z:-9.1,yaw:2.20,pitch:-.02,name:'认知许可出口',en:'04 / PERMIT EXIT'}
     ];
     let yaw=-Math.PI/2,pitch=0,topView=false,roofOn=false,previousPose=null;
     let activeRoom=0;
@@ -922,7 +1009,7 @@
       document.getElementById('currentName').textContent=roomPos[i].name;
       document.getElementById('currentEn').textContent=roomPos[i].en;
       document.getElementById('roomCode').textContent=String(i+1).padStart(2,'0')+' / 04';
-      const status=['01 准入登记主体 / 悬浮光学主屏','02 原始声纹粒子场 / 声压响应','03 语言收敛阵列 / 65% 回声阈值','04 认知许可签署 / 银灰天光出口'];
+      const status=['01 悬浮弧形光学屏 / 声纹登记台','02 下沉环形声场 / 原始声纹核心','03 悬挂金属波阵列 / 65% 回声阈值','04 椭圆天光穹顶 / 激光签认终端'];
       document.getElementById('modelStatus').textContent=status[i];
       document.querySelectorAll('.room-btn').forEach((b,n)=>b.classList.toggle('active',n===i));
     }
