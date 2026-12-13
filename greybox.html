@@ -146,7 +146,9 @@
       polished: new THREE.MeshStandardMaterial({ color: 0x242a2e, roughness: .24, metalness: .46 }),
       glass: new THREE.MeshPhysicalMaterial({ color: 0x82919a, roughness: .18, metalness: .38, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false }),
       glowWhite: new THREE.MeshBasicMaterial({ color: 0xdce8ed }),
-      glowRed: new THREE.MeshBasicMaterial({ color: 0xb51f2b })
+      glowRed: new THREE.MeshBasicMaterial({ color: 0xb51f2b }),
+      black: new THREE.MeshStandardMaterial({ color: 0x080a0c, roughness: .24, metalness: .62 }),
+      cable: new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: .42, metalness: .78 })
     };
     const world = new THREE.Group(); scene.add(world);
     const ceilingGroup = new THREE.Group(); scene.add(ceilingGroup);
@@ -271,11 +273,11 @@
       anchor.position.set(x,4.08,z);world.add(anchor);
       if(broken){
         const lower=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,.62,8),mats.cable);
-        lower.position.set(x,.92,z);world.add(lower);
+        lower.position.set(x,1.17,z);world.add(lower);
         const core=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),mats.glowRed);
-        core.position.set(x,1.97,z);world.add(core);
+        core.position.set(x,1.88,z);world.add(core);
         const halo=new THREE.Mesh(new THREE.TorusGeometry(.13,.012,8,48),mats.glowRed);
-        halo.position.set(x,1.97,z);world.add(halo);
+        halo.position.set(x,1.88,z);world.add(halo);
       }
     }
     function addAnnulus(cx,cz,inner,outer,y,material,parent=world) {
