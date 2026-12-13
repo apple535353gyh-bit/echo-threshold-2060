@@ -31,8 +31,8 @@
   <div class="grain"></div>
   <header class="topbar">
     <div class="brand"><b>ET-2060</b>　/　ECHO THRESHOLD</div>
-    <div class="topmeta">SPATIAL STUDY　·　ARCHITECTURAL GREYBOX 01</div>
-    <div class="live"><i></i> GEOMETRY PASS</div>
+    <div class="topmeta">SPATIAL STUDY　·　ARCHITECTURAL DETAIL PASS 02</div>
+    <div class="live"><i></i> CHAMBER 02 / DETAIL PASS</div>
   </header>
 
   <aside class="panel left">
@@ -48,7 +48,7 @@
     </nav>
     <div class="rule"></div>
     <div class="eyebrow">MODEL STATUS</div>
-    <div style="font-size:10px;color:#b8c0c5;line-height:1.8;margin-top:7px">建筑轮廓 / 连廊 / 基础体块<br><span style="color:#7d878d">装置细节与交互暂未进入本轮</span></div>
+    <div style="font-size:10px;color:#b8c0c5;line-height:1.8;margin-top:7px">建筑轮廓 / 连廊 / 展陈装置<br><span id="modelStatus" style="color:#7d878d">01 建筑灰模 / 待深化语音采集终端</span></div>
   </aside>
 
   <aside class="panel right">
@@ -96,7 +96,7 @@
       <h1>空间灰模漫游</h1>
       <p>按已确认的四厅平面动线进入空间。快速定位将落在各厅入口内侧，便于检查视线、装置位置与通行关系。当前仍为建筑灰模，非施工尺寸。</p>
       <button class="enter-btn" id="enterBtn">进入空间　/　ENTER</button>
-      <div class="entry-foot">WASD MOVE　·　DRAG TO LOOK　·　T TOP VIEW　·　C CEILING</div>
+      <div class="entry-foot">WASD MOVE　·　DRAG TO LOOK　·　CLICK CLOUD TO ACTIVATE</div>
     </div>
   </div>
   <div class="toast" id="toast" aria-live="polite"></div>
@@ -140,11 +140,21 @@
       feature: new THREE.MeshStandardMaterial({ color: 0x777f84, roughness: .68, metalness: .24 }),
       featureDark: new THREE.MeshStandardMaterial({ color: 0x353b3f, roughness: .58, metalness: .28 }),
       red: new THREE.MeshStandardMaterial({ color: 0x9e202b, roughness: .5, metalness: .22 }),
-      ceiling: new THREE.MeshStandardMaterial({ color: 0x555d62, roughness: .92, side: THREE.DoubleSide, transparent: true, opacity: .76 })
+      ceiling: new THREE.MeshStandardMaterial({ color: 0x555d62, roughness: .92, side: THREE.DoubleSide, transparent: true, opacity: .76 }),
+      pit: new THREE.MeshStandardMaterial({ color: 0x101417, roughness: .34, metalness: .42 }),
+      step: new THREE.MeshStandardMaterial({ color: 0x292f33, roughness: .30, metalness: .36 }),
+      polished: new THREE.MeshStandardMaterial({ color: 0x242a2e, roughness: .24, metalness: .46 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: 0x82919a, roughness: .18, metalness: .38, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false }),
+      glowWhite: new THREE.MeshBasicMaterial({ color: 0xdce8ed }),
+      glowRed: new THREE.MeshBasicMaterial({ color: 0xb51f2b })
     };
     const world = new THREE.Group(); scene.add(world);
     const ceilingGroup = new THREE.Group(); scene.add(ceilingGroup);
     const collisionMeshes = [];
+    const animatedFields = [];
+    const pulseRings = [];
+    const voiceWordSprites = [];
+    let voiceLevel = 0, voicePulse = 0;
     const wallHeight = 4.25;
     const wallThickness = .24;
 
@@ -246,6 +256,45 @@
       const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');
       const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,160,radius,8,true),material);world.add(mesh);return mesh;
     }
+    function addAnnulus(cx,cz,inner,outer,y,material,parent=world) {
+      const geometry=new THREE.RingGeometry(inner,outer,112);geometry.rotateX(-Math.PI/2);
+      const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,y,cz);mesh.receiveShadow=true;parent.add(mesh);return mesh;
+    }
+    function addArcBand(cx,cz,r,y,height,material,segments=64) {
+      const group=new THREE.Group();world.add(group);
+      const step=Math.PI*2/segments;
+      for(let i=0;i<segments;i++){
+        const a=(i+.5)*step-Math.PI;
+        const len=2*r*Math.sin(step/2)+.035;
+        const mesh=new THREE.Mesh(new THREE.BoxGeometry(len,height,.20),material);
+        mesh.position.set(cx+r*Math.cos(a),y,cz+r*Math.sin(a));
+        mesh.rotation.y=-a-Math.PI/2;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+      }
+      return group;
+    }
+    function makeGlowTexture() {
+      const c=document.createElement('canvas');c.width=c.height=128;
+      const ctx=c.getContext('2d');
+      const g=ctx.createRadialGradient(64,64,0,64,64,64);
+      g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(235,244,248,.82)');g.addColorStop(.48,'rgba(190,211,220,.22)');g.addColorStop(1,'rgba(190,211,220,0)');
+      ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+    }
+    function makeArchiveTexture(index) {
+      const c=document.createElement('canvas');c.width=768;c.height=256;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='rgba(8,12,15,.94)';ctx.fillRect(0,0,c.width,c.height);
+      ctx.strokeStyle='rgba(210,220,225,.52)';ctx.lineWidth=3;ctx.strokeRect(3,3,c.width-6,c.height-6);
+      ctx.fillStyle='rgba(208,218,224,.62)';ctx.font='20px monospace';ctx.fillText('VOICE ARCHIVE  /  2060.'+String(index+1).padStart(2,'0'),24,35);
+      ctx.strokeStyle='rgba(180,194,202,.9)';ctx.lineWidth=2;ctx.beginPath();
+      for(let x=0;x<690;x+=4){const y=142+Math.sin(x*.045+index)*19+Math.sin(x*.013+index*1.7)*26; if(x===0)ctx.moveTo(x+28,y);else ctx.lineTo(x+28,y);}
+      ctx.stroke();
+      ctx.strokeStyle='rgba(181,31,43,.92)';ctx.lineWidth=2;ctx.beginPath();
+      for(let x=0;x<690;x+=5){const y=142+Math.sin(x*.045+index)*19+Math.sin(x*.013+index*1.7)*26+(x%97<5?-26:0);if(x===0)ctx.moveTo(x+28,y);else ctx.lineTo(x+28,y);}
+      ctx.stroke();
+      ctx.fillStyle='rgba(225,232,236,.55)';ctx.font='14px monospace';ctx.fillText('RAW VOICE / TRACE PRESERVED',24,228);
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+    }
 
     // Normalized coordinates follow the supplied four-room N.T.S. concept plan, not construction dimensions.
     // Room locator viewpoints are deliberately placed just inside each room's entrance,
@@ -261,15 +310,170 @@
     addBox(world,1.95,.09,1.28,mats.trim,R01.x,.94,10.55);
     addLabel('01 / 认知登记站','VOICE REGISTRATION',R01.x,3.65,11.8,.95);
 
-    // 02 — circular chamber with concentric floor bands and a central placeholder volume.
+    // 02 — UNFORMED ZONE: tall circular chamber, sunken concentric listening well and suspended particle voice cloud.
     const R02={x:8.6,z:9.04,r:7.0};
-    addCircleFloor(R02.x,R02.z,R02.r);
-    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.22},{center:-Math.PI/2,half:.24}],mats.wall);
-    [2.05,3.05,4.05,5.05,6.0].forEach((r,i)=>addRing(R02.x,R02.z,r,.045,i%2?mats.featureDark:mats.trim,.035));
-    const core=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.35,.38,32),mats.featureDark);core.position.set(R02.x,.2,R02.z);world.add(core);
-    const sphere=new THREE.Mesh(new THREE.IcosahedronGeometry(1.18,2),new THREE.MeshStandardMaterial({color:0x9aa3a8,roughness:.55,metalness:.22,wireframe:true}));sphere.position.set(R02.x,2.0,R02.z);world.add(sphere);
-    const halo=new THREE.Mesh(new THREE.TorusGeometry(1.45,.035,8,80),mats.trim);halo.position.set(R02.x,3.35,R02.z);world.add(halo);
-    addLabel('02 / 未成形区','UNFORMED ZONE',R02.x,3.8,R02.z-4.4,1.0);
+    // The outer walking ring remains at datum 0; the central listening well descends in five shallow steps.
+    const pitBase=new THREE.Mesh(new THREE.CylinderGeometry(5.93,5.93,.16,112),mats.pit);
+    pitBase.position.set(R02.x,-1.10,R02.z);pitBase.receiveShadow=true;world.add(pitBase);
+    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.22},{center:-Math.PI/2,half:.24}],mats.wallDark);
+
+    const stepBands=[
+      {inner:5.02,outer:5.92,y:-.12,r:5.02},
+      {inner:4.12,outer:5.02,y:-.30,r:4.12},
+      {inner:3.22,outer:4.12,y:-.48,r:3.22},
+      {inner:2.32,outer:3.22,y:-.66,r:2.32},
+      {inner:1.42,outer:2.32,y:-.84,r:1.42}
+    ];
+    stepBands.forEach((b,i)=>{
+      addAnnulus(R02.x,R02.z,b.inner,b.outer,b.y,i%2?mats.pit:mats.step);
+      const lip=new THREE.Mesh(new THREE.TorusGeometry(b.inner,.035,8,112),i===4?mats.glowWhite:mats.trim);
+      lip.rotation.x=-Math.PI/2;lip.position.set(R02.x,b.y+.018,R02.z);world.add(lip);
+      if(i<stepBands.length-1){
+        const riserHeight=.18;
+        const riser=new THREE.Mesh(new THREE.CylinderGeometry(b.inner,b.inner,riserHeight,112,1,true),mats.pit);
+        riser.position.set(R02.x,b.y-riserHeight/2,R02.z);world.add(riser);
+      }
+    });
+    addAnnulus(R02.x,R02.z,5.92,7.0,0,mats.polished);
+    const centerDeck=new THREE.Mesh(new THREE.CylinderGeometry(1.43,1.55,.24,96),mats.featureDark);
+    centerDeck.position.set(R02.x,-.90,R02.z);centerDeck.receiveShadow=true;world.add(centerDeck);
+    const centerDeckLip=new THREE.Mesh(new THREE.TorusGeometry(1.42,.045,8,96),mats.glowWhite);
+    centerDeckLip.rotation.x=-Math.PI/2;centerDeckLip.position.set(R02.x,-.77,R02.z);world.add(centerDeckLip);
+
+    // Narrow raised bridge follows the storyboard's straight approach from the west entrance to the suspended exhibit.
+    addBox(world,7.15,.16,2.05,mats.featureDark,R02.x-2.72,.105,R02.z);
+    addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z-1.00,{castShadow:false});
+    addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z+1.00,{castShadow:false});
+    addBox(world,1.65,.08,1.92,mats.pit,R02.x-5.35,.04,R02.z);
+
+    // Tall curved acoustic wall: layered dark stone panels, vertical ribs and thin continuous metal reveals.
+    addArcBand(R02.x,R02.z,6.88,4.55,.72,mats.featureDark,64);
+    addArcBand(R02.x,R02.z,6.88,5.78,.78,mats.wallDark,64);
+    addArcBand(R02.x,R02.z,6.88,6.92,.58,mats.featureDark,64);
+    for(let i=0;i<36;i++){
+      const a=-Math.PI+(i+.5)*Math.PI*2/36;
+      const dWest=Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)));
+      const dSouth=Math.abs(Math.atan2(Math.sin(a+Math.PI/2),Math.cos(a+Math.PI/2)));
+      if(dWest<.24||dSouth<.25)continue;
+      const x=R02.x+6.86*Math.cos(a),z=R02.z+6.86*Math.sin(a);
+      const rib=addBox(world,.13,7.15,.22,mats.featureDark,x,3.58,z,{castShadow:true});
+      rib.rotation.y=-a-Math.PI/2;
+      const reveal=addBox(world,.025,6.9,.035,mats.trim,x+Math.cos(a)*.13,3.58,z+Math.sin(a)*.13,{castShadow:false});
+      reveal.rotation.y=-a-Math.PI/2;
+    }
+    addRing(R02.x,R02.z,6.82,.035,mats.trim,4.23);
+    addRing(R02.x,R02.z,6.82,.025,mats.trim,6.35);
+
+    // Upper oculus: a heavy annular ceiling leaves a circular aperture directly above the particle cloud.
+    const oculus=new THREE.Mesh(new THREE.RingGeometry(1.55,6.98,112),mats.ceiling);
+    oculus.rotation.x=-Math.PI/2;oculus.position.set(R02.x,7.42,R02.z);ceilingGroup.add(oculus);
+    const oculusInner=new THREE.Mesh(new THREE.TorusGeometry(1.56,.10,12,112),mats.trim);
+    oculusInner.rotation.x=-Math.PI/2;oculusInner.position.set(R02.x,7.38,R02.z);ceilingGroup.add(oculusInner);
+    const oculusOuter=new THREE.Mesh(new THREE.TorusGeometry(6.95,.16,12,112),mats.trim);
+    oculusOuter.rotation.x=-Math.PI/2;oculusOuter.position.set(R02.x,7.38,R02.z);ceilingGroup.add(oculusOuter);
+
+    // Suspended listening core: a dense, irregular white particle cloud, not a solid sphere.
+    const cloudCenter=new THREE.Vector3(R02.x,2.78,R02.z);
+    const cloudGroup=new THREE.Group();cloudGroup.position.copy(cloudCenter);world.add(cloudGroup);
+    const glowTexture=makeGlowTexture();
+    const particleCount=2850;
+    const particleGeometry=new THREE.BufferGeometry();
+    const particlePositions=new Float32Array(particleCount*3);
+    const particleBase=new Float32Array(particleCount*3);
+    const particlePhase=new Float32Array(particleCount);
+    const particleColors=new Float32Array(particleCount*3);
+    for(let i=0;i<particleCount;i++){
+      const u=Math.random()*2-1,theta=Math.random()*Math.PI*2;
+      const radial=.22+Math.pow(Math.random(),.56)*1.25;
+      const ripple=1+.075*Math.sin(theta*4+u*7)+.045*Math.cos(theta*7-u*5);
+      const r=radial*ripple;
+      const x=Math.sqrt(1-u*u)*Math.cos(theta)*r;
+      const y=u*r*.92;
+      const z=Math.sqrt(1-u*u)*Math.sin(theta)*r;
+      particleBase[i*3]=x;particleBase[i*3+1]=y;particleBase[i*3+2]=z;
+      particlePositions[i*3]=x;particlePositions[i*3+1]=y;particlePositions[i*3+2]=z;
+      particlePhase[i]=Math.random()*Math.PI*2;
+      const red=Math.random()<.014;
+      const c=red?new THREE.Color(0xb51f2b):new THREE.Color().setHSL(.55+Math.random()*.04,.08,.76+Math.random()*.2);
+      particleColors[i*3]=c.r;particleColors[i*3+1]=c.g;particleColors[i*3+2]=c.b;
+    }
+    particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));
+    particleGeometry.setAttribute('color',new THREE.BufferAttribute(particleColors,3));
+    const particleMaterial=new THREE.PointsMaterial({size:.055,map:glowTexture,transparent:true,opacity:.84,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+    const cloudPoints=new THREE.Points(particleGeometry,particleMaterial);cloudGroup.add(cloudPoints);
+
+    // Three subtle contour shells give the cloud its shifting, almost biological edge.
+    const cloudContours=[];
+    for(let ringIndex=0;ringIndex<3;ringIndex++){
+      const pts=[];const count=128;const tilt=ringIndex*.78;
+      for(let i=0;i<=count;i++){
+        const a=i/count*Math.PI*2;
+        const r=1.18+ringIndex*.085+.09*Math.sin(a*3+ringIndex)+.045*Math.sin(a*7-ringIndex);
+        const v=new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r*.72,0);
+        v.applyAxisAngle(new THREE.Vector3(0,0,1),tilt);
+        pts.push(v);
+      }
+      const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');
+      const line=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.008,5,true),new THREE.MeshBasicMaterial({color:ringIndex===2?0xb51f2b:0xdce6eb,transparent:true,opacity:ringIndex===2?.18:.34}));
+      cloudGroup.add(line);cloudContours.push(line);
+    }
+
+    // Vertical capture filaments descend from the ceiling aperture and converge around the cloud.
+    const filamentGroup=new THREE.Group();world.add(filamentGroup);
+    const filamentMaterial=new THREE.LineBasicMaterial({color:0xcbd8df,transparent:true,opacity:.22,depthWrite:false});
+    const filamentRedMaterial=new THREE.LineBasicMaterial({color:0xb51f2b,transparent:true,opacity:.35,depthWrite:false});
+    for(let i=0;i<82;i++){
+      const a=Math.random()*Math.PI*2;
+      const radius=.35+Math.random()*1.65;
+      const x=R02.x+Math.cos(a)*radius,z=R02.z+Math.sin(a)*radius;
+      const yEnd=3.25+Math.random()*.7;
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,7.28,z),new THREE.Vector3(x+(Math.random()-.5)*.12,yEnd,z+(Math.random()-.5)*.12)]),i%19===0?filamentRedMaterial:filamentMaterial);
+      filamentGroup.add(line);
+    }
+    const shaftLight=new THREE.SpotLight(0xdce8ee,8.5,13,Math.PI/7,.72,1.4);
+    shaftLight.position.set(R02.x,7.1,R02.z);shaftLight.target.position.set(R02.x,2.65,R02.z);scene.add(shaftLight,shaftLight.target);
+    const cloudLight=new THREE.PointLight(0xd4e2e9,3.2,8,2);cloudLight.position.set(R02.x-0.4,2.85,R02.z);scene.add(cloudLight);
+
+    // A fine optical scan plane crosses the cloud; its line moves slowly through the suspended particles.
+    const scanLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(R02.x-.02,0,R02.z-1.72),new THREE.Vector3(R02.x-.02,0,R02.z+1.72)]),new THREE.LineBasicMaterial({color:0xeaf2f5,transparent:true,opacity:.72}));
+    scanLine.position.y=2.78;world.add(scanLine);
+    const scanHalo=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.5),new THREE.MeshBasicMaterial({color:0x9eb7c2,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
+    scanHalo.position.set(R02.x-.03,2.78,R02.z);scanHalo.rotation.y=-Math.PI/2;world.add(scanHalo);
+
+    // The click target is invisible: the exhibit itself remains visually uninterrupted.
+    const touchTarget=new THREE.Mesh(new THREE.SphereGeometry(1.82,24,24),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    touchTarget.position.copy(cloudCenter);world.add(touchTarget);
+    for(let i=0;i<3;i++){
+      const m=new THREE.MeshBasicMaterial({color:i===2?0xb51f2b:0xdce8ed,transparent:true,opacity:0,depthWrite:false});
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.018,8,80),m);ring.rotation.x=-Math.PI/2;ring.position.set(R02.x,2.78,R02.z);ring.visible=false;world.add(ring);pulseRings.push({mesh:ring,age:0,delay:i*.13});
+    }
+
+    // Short word traces can be passed from the 01 voice terminal; removed fragments are marked in restrained red.
+    function clearVoiceWords(){
+      voiceWordSprites.forEach(sprite=>{cloudGroup.remove(sprite);sprite.material.map?.dispose();sprite.material.dispose();});voiceWordSprites.length=0;
+    }
+    function addVoiceWords(text,removedTokens=[]){
+      clearVoiceWords();if(!text)return;
+      const tokens=(text.match(/[\u4e00-\u9fa5]{1,4}|[A-Za-z0-9-]{1,10}/g)||[]).slice(0,7);
+      tokens.forEach((token,i)=>{
+        const removed=removedTokens.some(t=>String(t).includes(token)||token.includes(String(t)));
+        const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');
+        ctx.fillStyle='rgba(7,10,12,.30)';ctx.fillRect(0,0,512,128);
+        ctx.font='600 52px "Microsoft YaHei",Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.shadowColor=removed?'rgba(181,31,43,.9)':'rgba(220,235,242,.8)';ctx.shadowBlur=18;
+        ctx.fillStyle=removed?'#d94a55':'#e6edf0';ctx.fillText(token,256,62);
+        const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+        const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.88}));
+        sprite.position.set(-1.18,.30+(i%3)*.22,(i-3)*.34);sprite.scale.set(1.15,.29,1);sprite.userData.phase=i*1.3;
+        cloudGroup.add(sprite);voiceWordSprites.push(sprite);
+      });
+    }
+    window.ET2060=window.ET2060||{};
+    window.ET2060.receiveVoice=(text,level=.35,removedTokens=[])=>{voiceLevel=Math.max(0,Math.min(1,Number(level)||0));voicePulse=Math.max(voicePulse,.65);addVoiceWords(String(text||''),Array.isArray(removedTokens)?removedTokens:[]);};
+    window.addEventListener('et2060:voice',e=>{const d=e.detail||{};window.ET2060.receiveVoice(d.text||'',d.level??.35,d.removedTokens||[]);});
+    window.addEventListener('et2060:voice-level',e=>{voiceLevel=Math.max(0,Math.min(1,Number(e.detail?.level)||0));});
+    try{const saved=localStorage.getItem('ET2060_RAW_SPEECH');if(saved)addVoiceWords(saved,[]);}catch(e){}
+    addLabel('02 / 未成形区','UNFORMED ZONE · ORIGINAL VOICE FIELD',R02.x,6.65,R02.z+6.65,.82);
 
     // 03 — rectangular convergence room and a long central placeholder assembly.
     const R03={x:11.25,z:-9.48};
@@ -299,6 +503,44 @@
     // 03's west opening feeds the large circular 04 hall, whose west opening is the final OUT.
     addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],2.45,true);
     const soundPassage=addCorridor([[8.6,2.04],[8.65,.75],[9.8,-.25],[12.2,-1.2],[14.1,-2.55],[14.6,-5.04]],2.45,true);
+    const soundCurve=new THREE.CatmullRomCurve3(soundPassage.map(p=>new THREE.Vector3(p.x,0,p.z)),false,'catmullrom',.22);
+    // Curved voice archive wall: staggered transparent specimen plates with a real waveform texture.
+    for(let i=0;i<soundPassage.length-10;i+=15){
+      const p=soundPassage[i];
+      const tangent=(i===0?soundPassage[i+1].clone().sub(p):soundPassage[i+1].clone().sub(soundPassage[i-1])).normalize();
+      const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+      const pos=p.clone().addScaledVector(normal,1.12);pos.y=2.25;
+      const angle=-Math.atan2(tangent.z,tangent.x)+Math.PI;
+      const backing=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,.11),mats.featureDark);
+      backing.position.copy(pos);backing.rotation.y=angle;world.add(backing);
+      const glassPanel=new THREE.Mesh(new THREE.PlaneGeometry(1.62,.55),new THREE.MeshBasicMaterial({map:makeArchiveTexture(i),transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false}));
+      glassPanel.position.copy(pos);glassPanel.position.addScaledVector(normal,-.075);glassPanel.rotation.y=angle;world.add(glassPanel);
+      const topEdge=addBox(world,1.72,.025,.035,mats.trim,pos.x,pos.y+.35,pos.z,{castShadow:false});topEdge.rotation.y=angle;
+      const bottomEdge=addBox(world,1.72,.025,.035,mats.trim,pos.x,pos.y-.35,pos.z,{castShadow:false});bottomEdge.rotation.y=angle;
+    }
+    // Hundreds of pin-light fibres hang over the curved archive passage.
+    const archiveFibreGroup=new THREE.Group();world.add(archiveFibreGroup);
+    const fibreMat=new THREE.LineBasicMaterial({color:0xbac8cf,transparent:true,opacity:.34,depthWrite:false});
+    const fibreTipMat=new THREE.MeshBasicMaterial({color:0xe2edf2});
+    for(let i=0;i<56;i++){
+      const t=.08+Math.random()*.84;const p=soundCurve.getPointAt(t);
+      const x=p.x+(Math.random()-.5)*2.0,z=p.z+(Math.random()-.5)*1.5;
+      const yEnd=2.45+Math.random()*1.25;
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,4.08,z),new THREE.Vector3(x,yEnd,z)]),fibreMat);archiveFibreGroup.add(line);
+      const tip=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),fibreTipMat);tip.position.set(x,yEnd,z);archiveFibreGroup.add(tip);
+    }
+    // A thin stream of particles follows the floor guide line from the listening chamber toward hall 03.
+    const streamCount=520,streamPositions=new Float32Array(streamCount*3),streamBase=new Float32Array(streamCount),streamSide=new Float32Array(streamCount);
+    const streamColors=new Float32Array(streamCount*3);
+    for(let i=0;i<streamCount;i++){
+      streamBase[i]=Math.random();streamSide[i]=(Math.random()-.5)*1.65;
+      const red=Math.random()<.018;const c=red?new THREE.Color(0xb51f2b):new THREE.Color(0xcbd7dd);
+      streamColors[i*3]=c.r;streamColors[i*3+1]=c.g;streamColors[i*3+2]=c.b;
+    }
+    const streamGeo=new THREE.BufferGeometry();streamGeo.setAttribute('position',new THREE.BufferAttribute(streamPositions,3));streamGeo.setAttribute('color',new THREE.BufferAttribute(streamColors,3));
+    const streamMat=new THREE.PointsMaterial({size:.043,map:glowTexture,transparent:true,opacity:.72,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
+    const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
+    animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
     addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35],[1.8,-3.68]],2.45,true);
     addCorridor([[-17.8,-3.68],[-19.5,-3.68]],2.65,false);
 
@@ -329,7 +571,7 @@
 
     const roomPos=[
       {x:-18.6,z:11.8,yaw:-Math.PI/2,pitch:0,name:'认知登记站',en:'01 / VOICE REGISTRATION'},
-      {x:3.65,z:9.04,yaw:-Math.PI/2,pitch:0,name:'未成形区',en:'02 / UNFORMED ZONE'},
+      {x:3.65,z:9.04,yaw:-Math.PI/2,pitch:.10,name:'未成形区',en:'02 / UNFORMED ZONE'},
       {x:14.55,z:-6.35,yaw:0.78,pitch:0,name:'判断收敛场',en:'03 / CONVERGENCE ZONE'},
       {x:1.05,z:-3.68,yaw:Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
     ];
@@ -348,6 +590,8 @@
       document.getElementById('currentName').textContent=roomPos[i].name;
       document.getElementById('currentEn').textContent=roomPos[i].en;
       document.getElementById('roomCode').textContent=String(i+1).padStart(2,'0')+' / 04';
+      const status=['01 建筑灰模 / 待深化语音采集终端','02 粒子声纹场 / 声纹档案廊已细化','03 建筑灰模 / 待深化判断装置','04 建筑灰模 / 待深化许可出口'];
+      document.getElementById('modelStatus').textContent=status[i];
       document.querySelectorAll('.room-btn').forEach((b,n)=>b.classList.toggle('active',n===i));
     }
     function locateRoom(x,z){
@@ -372,9 +616,53 @@
       const allowed=Math.max(0,hits[0].distance-.42);
       if(allowed>0){camera.position.x+=dir.x*Math.min(length,allowed);camera.position.z+=dir.z*Math.min(length,allowed);}
     }
+    const animationClock=new THREE.Clock();
     function animate(){
       requestAnimationFrame(animate);
       const dt=Math.min(clock.getDelta(),.04);
+      const elapsed=animationClock.getElapsedTime();
+      const roomDistance=Math.hypot(camera.position.x-R02.x,camera.position.z-R02.z);
+      const proximity=Math.max(0,Math.min(1,1-roomDistance/6.2));
+      const breath=.5+.5*Math.sin(elapsed*1.15);
+      const cloudScale=1+breath*.035+voiceLevel*.055+voicePulse*.035;
+      cloudGroup.scale.setScalar(cloudScale);
+      cloudPoints.rotation.y=elapsed*.055;
+      cloudContours.forEach((line,i)=>{line.rotation.y=elapsed*(i%2?-.075:.06);});
+      particleMaterial.opacity=.60+proximity*.25+voiceLevel*.13;
+      particleMaterial.size=.045+proximity*.012+voiceLevel*.018;
+      cloudLight.intensity=2.0+proximity*3.2+voiceLevel*2.8+voicePulse*1.5;
+      shaftLight.intensity=5.2+proximity*2.0+voiceLevel*2.2;
+      scanLine.position.y=2.78+Math.sin(elapsed*.48)*.92;
+      scanHalo.position.y=scanLine.position.y;
+      const attr=particleGeometry.getAttribute('position');
+      for(let i=0;i<particleCount;i++){
+        const k=i*3,phase=particlePhase[i];
+        const breathe=Math.sin(elapsed*1.1+phase)*(.018+voiceLevel*.075);
+        const scatter=voiceLevel*.12+voicePulse*.08;
+        attr.array[k]=particleBase[k]*(1+breathe+scatter*Math.sin(phase+elapsed*2));
+        attr.array[k+1]=particleBase[k+1]*(1+breathe)+Math.sin(elapsed*1.6+phase)*(.018+voiceLevel*.11);
+        attr.array[k+2]=particleBase[k+2]*(1+breathe+scatter*Math.cos(phase+elapsed*1.7));
+      }
+      attr.needsUpdate=true;
+      voiceWordSprites.forEach(sprite=>{sprite.position.y=.30+(sprite.userData.phase%3)*.22+Math.sin(elapsed*1.1+sprite.userData.phase)*.035;});
+      pulseRings.forEach(p=>{
+        if(p.age>0){p.age+=dt;const t=Math.max(0,(p.age-p.delay)/1.15);p.mesh.visible=t<1;
+          p.mesh.scale.setScalar(.65+t*1.75);p.mesh.material.opacity=Math.max(0,.62*(1-t));
+          if(t>=1)p.age=0;
+        }
+      });
+      voicePulse=Math.max(0,voicePulse-dt*.72);voiceLevel=Math.max(0,voiceLevel-dt*.20);
+      animatedFields.forEach(field=>{
+        if(field.kind==='stream'){
+          const pos=field.geometry.getAttribute('position');
+          for(let i=0;i<streamCount;i++){
+            const t=(field.base[i]+elapsed*.035)%1;const p=field.curve.getPointAt(t);
+            const tangent=field.curve.getTangentAt(t);const n=new THREE.Vector3(-tangent.z,0,tangent.x);
+            pos.array[i*3]=p.x+n.x*field.side[i];pos.array[i*3+1]=.10+Math.sin(elapsed*2+i)*.025;pos.array[i*3+2]=p.z+n.z*field.side[i];
+          }
+          pos.needsUpdate=true;
+        }
+      });
       if(!topView&&document.getElementById('entry').classList.contains('hidden')){
         let f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
         let s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
@@ -416,6 +704,17 @@
     canvas.addEventListener('pointerup',endLook);
     canvas.addEventListener('pointercancel',endLook);
     canvas.addEventListener('lostpointercapture',endLook);
+    canvas.addEventListener('click',e=>{
+      if(!entryOverlay.classList.contains('hidden'))return;
+      const rect=canvas.getBoundingClientRect();
+      const pointer=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+      raycaster.setFromCamera(pointer,camera);
+      if(raycaster.intersectObject(touchTarget,false).length){
+        voicePulse=1;voiceLevel=Math.max(voiceLevel,.32);
+        pulseRings.forEach(p=>{p.age=.001;});
+        showToast('声纹场已响应　/　VOICE TRACE ACTIVATED');
+      }
+    });
 
     const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
     document.addEventListener('keydown',e=>{
@@ -444,7 +743,7 @@
     document.getElementById('resetBtn').addEventListener('click',resetView);
     document.getElementById('roofBtn').addEventListener('click',()=>{roofOn=!roofOn;ceilingGroup.visible=roofOn;document.getElementById('roofBtn').classList.toggle('active',roofOn);showToast(roofOn?'顶板已显示':'顶板已隐藏');});
     document.getElementById('topBtn').addEventListener('click',()=>{
-      if(!topView){previousPose={position:camera.position.clone(),yaw,pitch};document.exitPointerLock?.();topView=true;camera.rotation.order='YXZ';camera.position.set(.0,44,1.2);camera.lookAt(0,0,1.2);document.getElementById('topBtn').classList.add('active');showToast('鸟瞰视图　/　检查整体布局与动线');}
+      if(!topView){previousPose={position:camera.position.clone(),yaw,pitch};topView=true;camera.rotation.order='YXZ';camera.position.set(.0,44,1.2);camera.lookAt(0,0,1.2);document.getElementById('topBtn').classList.add('active');showToast('鸟瞰视图　/　检查整体布局与动线');}
       else{topView=false;document.getElementById('topBtn').classList.remove('active');if(previousPose){camera.position.copy(previousPose.position);yaw=previousPose.yaw;pitch=previousPose.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');}else resetView();}
     });
 
