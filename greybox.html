@@ -76,7 +76,7 @@
         <circle id="mapDot" class="map-dot" cx="380" cy="175" r="12" fill="#e64a55" stroke="#fff" stroke-width="4"/>
       </svg>
     </div>
-    <div class="map-note">红线：观众动线　/　灰线：建筑边界<br>平面图为 N.T.S. 概念图，模型尺度已归一化。</div>
+    <div class="map-note">红线：观众动线　/　灰线：建筑边界<br>按已确认的 01 → 02 → 03 → 04 顺序布置；N.T.S. 概念平面，非施工尺寸。</div>
   </aside>
 
   <div class="bottom-left">
@@ -94,7 +94,7 @@
     <div class="entry-card">
       <div class="entry-kicker">ECHO THRESHOLD / ET-2060</div>
       <h1>空间灰模漫游</h1>
-      <p>沿原始平面图建立四个展厅与连接廊道。当前为第一轮建筑体块校验，材质、装置和交互尚未细化。</p>
+      <p>按已确认的四厅平面动线进入空间。快速定位将落在各厅入口内侧，便于检查视线、装置位置与通行关系。当前仍为建筑灰模，非施工尺寸。</p>
       <button class="enter-btn" id="enterBtn">进入空间　/　ENTER</button>
       <div class="entry-foot">WASD MOVE　·　MOUSE LOOK　·　T TOP VIEW　·　C CEILING</div>
     </div>
@@ -247,7 +247,9 @@
       const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,160,radius,8,true),material);world.add(mesh);return mesh;
     }
 
-    // Normalized coordinates follow the supplied N.T.S. concept plan, not construction dimensions.
+    // Normalized coordinates follow the supplied four-room N.T.S. concept plan, not construction dimensions.
+    // Room locator viewpoints are deliberately placed just inside each room's entrance,
+    // not at the room centroid, so the camera never starts inside the central exhibit placeholder.
     // 01 — rectangular registration room.
     const R01={x:-13.0,z:11.8};
     addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.45,13.15],east:[10.45,13.15]});
@@ -292,7 +294,9 @@
     addBox(world,1.1,.08,.88,mats.trim,R04.x,1.08,R04.z);
     addLabel('04 / 认知许可出口','PERMIT EXIT',R04.x,3.8,R04.z-5.3,1.0);
 
-    // Three connecting passages preserve the order and relative placement of the original plan.
+    // Three connecting passages preserve the order and relative placement of the supplied plan: 01 → 02 → 03 → 04.
+    // The west-side opening of 02 receives the first passage; its south-east opening feeds 03.
+    // 03's west opening feeds the large circular 04 hall, whose west opening is the final OUT.
     addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],2.45,true);
     const soundPassage=addCorridor([[8.6,2.04],[8.65,.75],[9.8,-.25],[12.2,-1.2],[14.1,-2.55],[14.6,-5.04]],2.45,true);
     addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35],[1.8,-3.68]],2.45,true);
@@ -325,9 +329,9 @@
 
     const roomPos=[
       {x:-18.6,z:11.8,yaw:-Math.PI/2,pitch:0,name:'认知登记站',en:'01 / VOICE REGISTRATION'},
-      {x:8.6,z:9.04,yaw:0,pitch:0,name:'未成形区',en:'02 / UNFORMED ZONE'},
-      {x:11.25,z:-9.48,yaw:Math.PI,pitch:0,name:'判断收敛场',en:'03 / CONVERGENCE ZONE'},
-      {x:-8.0,z:-3.68,yaw:-Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
+      {x:3.65,z:9.04,yaw:-Math.PI/2,pitch:0,name:'未成形区',en:'02 / UNFORMED ZONE'},
+      {x:14.55,z:-6.35,yaw:0.78,pitch:0,name:'判断收敛场',en:'03 / CONVERGENCE ZONE'},
+      {x:1.05,z:-3.68,yaw:Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
     ];
     let yaw=-Math.PI/2,pitch=0,topView=false,roofOn=false,previousPose=null;
     let activeRoom=0;
