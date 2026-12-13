@@ -527,7 +527,7 @@
       ctx.fillStyle='rgba(176,188,194,.56)';ctx.font='16px monospace';ctx.fillText('ARCHIVE / ACCESS CONTROL / 2060',28,400);
       const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
       const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.25,1.55),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false}));
-      mesh.position.set(x,2.48,z);mesh.rotation.y=rotationY;parent.add(mesh);return mesh;
+      mesh.position.set(x,2.48,z);mesh.rotation.y=rotationY;world.add(mesh);return mesh;
     }
     function addCable(x,z,broken=false){
       const upperEnd=broken?2.28:.42,upperLength=4.08-upperEnd;
