@@ -690,7 +690,7 @@
       document.getElementById('currentName').textContent=roomPos[i].name;
       document.getElementById('currentEn').textContent=roomPos[i].en;
       document.getElementById('roomCode').textContent=String(i+1).padStart(2,'0')+' / 04';
-      const status=['01 建筑灰模 / 待深化语音采集终端','02 粒子声纹场 / 声纹档案廊已细化','03 建筑灰模 / 待深化判断装置','04 建筑灰模 / 待深化许可出口'];
+      const status=['01 采集终端形态已细化 / 语音识别交互待接入','02 粒子声纹核心 / 下沉环形声场已细化','03 悬挂声波阵列 / 65%阈值与断缆已建立','04 椭圆天窗 / 许可签署终端已建立'];
       document.getElementById('modelStatus').textContent=status[i];
       document.querySelectorAll('.room-btn').forEach((b,n)=>b.classList.toggle('active',n===i));
     }
