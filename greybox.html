@@ -4,35 +4,90 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#0a0c0e" />
-  <title>ET-2060 // 空间灰模漫游</title>
+  <title>ET-2060 // 虚拟展厅空间漫游</title>
   <style>
-    :root{--bg:#090b0d;--panel:rgba(13,16,18,.88);--line:rgba(210,218,222,.22);--muted:#8e979d;--text:#e7eaec;--red:#b51f2b;--silver:#c4cbd0}
+    :root{
+      --bg:#080b0e;--panel:rgba(8,11,14,.95);--line:rgba(207,218,224,.14);
+      --line-strong:rgba(207,218,224,.28);--muted:#89959c;--text:#e4e9ec;
+      --red:#8f2731;--silver:#c7d0d5;
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+      --sans:"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+    }
     *{box-sizing:border-box}
-    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Arial,"Microsoft YaHei",sans-serif}
-    #scene{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}
-    .grain{position:fixed;inset:0;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E")}
-    .topbar{position:fixed;z-index:5;left:22px;right:22px;top:17px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 13px;border-bottom:1px solid var(--line);pointer-events:none;text-shadow:0 1px 8px #000}
-    .brand{font-size:12px;letter-spacing:.2em;color:#dce1e4;white-space:nowrap}.brand b{color:#fff;font-weight:600}.topmeta{font-size:10px;letter-spacing:.18em;color:var(--muted);text-align:center}.live{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.16em;color:#b8c0c4;white-space:nowrap}.live i{width:6px;height:6px;border-radius:50%;background:#b51f2b;box-shadow:0 0 10px #b51f2b}
-    .panel{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 14px 50px rgba(0,0,0,.24)}
-    .left{left:22px;top:78px;width:248px;padding:17px 16px 14px}.eyebrow{font-size:9px;letter-spacing:.2em;color:#929ba1}.current{margin:9px 0 3px;font-size:18px;font-weight:500;letter-spacing:.04em}.current-en{font-size:10px;letter-spacing:.15em;color:#9aa3a8}.rule{height:1px;background:var(--line);margin:14px 0}
-    .room-list{display:grid;gap:5px}.room-btn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;background:transparent;color:#aab2b7;padding:9px 8px;cursor:pointer;font:inherit;transition:.18s}.room-btn:hover,.room-btn.active{background:rgba(255,255,255,.055);border-color:rgba(210,218,222,.2);color:#fff}.room-btn .num{font:11px/1 monospace;color:#d1d7db;letter-spacing:.08em}.room-btn .name{font-size:11px;line-height:1.4}.room-btn .name small{display:block;color:#7f898f;font-size:9px;letter-spacing:.1em;margin-top:2px}
-    .right{right:22px;top:78px;width:270px;padding:15px}.map-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.map-head strong{font-size:10px;letter-spacing:.18em;font-weight:500}.map-head span{font-size:9px;color:var(--muted);letter-spacing:.12em}.map-wrap{width:100%;aspect-ratio:1.27;background:rgba(255,255,255,.025);border:1px solid rgba(210,218,222,.13);padding:5px}.map-wrap svg{width:100%;height:100%;display:block}.map-note{font-size:9px;line-height:1.6;color:#818b91;margin-top:9px}.map-dot{filter:drop-shadow(0 0 5px #d42c39)}
-    .tools{position:fixed;z-index:5;right:22px;bottom:22px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:430px}.tool-btn{border:1px solid rgba(220,228,232,.25);background:rgba(10,12,14,.82);color:#dce1e4;padding:10px 13px;font-size:10px;letter-spacing:.12em;cursor:pointer;backdrop-filter:blur(12px)}.tool-btn:hover,.tool-btn.active{border-color:#b51f2b;background:rgba(50,15,19,.9)}
-    .bottom-left{position:fixed;z-index:4;left:22px;bottom:22px;display:flex;gap:18px;align-items:flex-end;pointer-events:none}.controls{font-size:9px;line-height:1.8;color:#929ca2;letter-spacing:.06em;text-shadow:0 1px 5px #000}.key{display:inline-block;min-width:19px;text-align:center;border:1px solid rgba(220,228,232,.3);padding:0 4px;margin:0 2px;color:#d5dbdf;font:9px/17px monospace}.status{font-size:9px;letter-spacing:.15em;color:#aab2b7;border-left:1px solid var(--line);padding-left:15px;text-shadow:0 1px 5px #000}.status b{display:block;color:#e4e8ea;font:17px/1.3 monospace;letter-spacing:.08em}
-    .entry{position:fixed;z-index:8;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 48%,rgba(20,24,27,.45),rgba(3,5,6,.86));transition:opacity .4s,visibility .4s}.entry.hidden{opacity:0;visibility:hidden;pointer-events:none}.entry-card{width:min(480px,calc(100% - 36px));padding:30px 32px 26px;border:1px solid rgba(220,228,232,.24);background:rgba(10,13,15,.91);text-align:center;box-shadow:0 20px 80px rgba(0,0,0,.5)}.entry-kicker{font:10px monospace;letter-spacing:.28em;color:#aab3b8}.entry h1{font-size:26px;letter-spacing:.14em;font-weight:400;margin:17px 0 8px}.entry p{font-size:11px;line-height:1.9;color:#9ba5ab;margin:0 auto 20px;max-width:350px}.enter-btn{display:inline-block;background:#a91e2a;color:#fff;border:0;padding:13px 26px;font-size:11px;letter-spacing:.2em;cursor:pointer}.enter-btn:hover{background:#c32a37}.entry-foot{font-size:9px;color:#727d83;letter-spacing:.12em;margin-top:17px}
-    .toast{position:fixed;z-index:7;left:50%;top:76px;transform:translateX(-50%);padding:9px 14px;background:rgba(12,15,17,.9);border:1px solid var(--line);font-size:10px;letter-spacing:.1em;color:#dce1e4;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}
-    .footer-note{position:fixed;z-index:4;left:50%;bottom:27px;transform:translateX(-50%);font:9px monospace;letter-spacing:.16em;color:rgba(190,198,203,.45);white-space:nowrap;pointer-events:none}
-    @media(max-width:760px){.topbar{left:12px;right:12px;top:12px}.topmeta{display:none}.left{left:12px;top:66px;width:194px;padding:12px}.right{right:12px;top:auto;bottom:92px;width:194px;padding:10px}.room-btn{padding:7px 5px}.room-btn .name{font-size:10px}.map-note{font-size:8px}.tools{right:12px;bottom:12px;max-width:calc(100% - 24px)}.tool-btn{padding:9px 10px;font-size:9px}.bottom-left{left:12px;bottom:16px}.controls{display:none}.footer-note{display:none}.current{font-size:15px}}
-    @media(max-width:430px){.left{width:166px}.right{width:166px}.room-btn .name small{font-size:8px}.map-head strong{font-size:9px}.map-head span{font-size:8px}.live{font-size:8px}.brand{font-size:10px}.status{display:none}}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+    #scene{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+    #scene:active{cursor:grabbing}
+    body::after{content:"";position:fixed;z-index:2;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 42%,rgba(0,0,0,.42) 100%)}
+    .grain{position:fixed;z-index:1;inset:0;pointer-events:none;opacity:.032;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E")}
+    .topbar{position:fixed;z-index:5;left:26px;right:26px;top:19px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 13px;border-bottom:1px solid var(--line);pointer-events:none}
+    .brand{font:11px var(--mono);letter-spacing:.2em;color:#c7d0d5;white-space:nowrap}.brand b{color:#f0f3f4;font-weight:600}
+    .topmeta{font:9px var(--mono);letter-spacing:.2em;color:#77838a;text-align:center}
+    .live{display:flex;align-items:center;gap:8px;font:9px var(--mono);letter-spacing:.16em;color:#aeb9bf;white-space:nowrap}
+    .live i{width:5px;height:5px;border-radius:50%;background:#9a2b35;box-shadow:0 0 7px rgba(154,43,53,.45)}
+    .panel{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 64px rgba(0,0,0,.34)}
+    .left{left:26px;top:82px;width:252px;padding:17px 16px 15px;border-top:1px solid rgba(224,232,236,.32)}
+    .eyebrow{font:9px var(--mono);letter-spacing:.2em;color:#849098}
+    .current{margin:10px 0 4px;font-size:18px;font-weight:500;letter-spacing:.06em;color:#edf1f3}
+    .current-en{font:9px var(--mono);letter-spacing:.15em;color:#89959c}
+    .rule{height:1px;background:var(--line);margin:15px 0}
+    .room-list{display:grid;gap:4px}
+    .room-btn{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid transparent;border-left:1px solid rgba(207,218,224,.13);background:transparent;color:#9da8ae;padding:9px 9px;cursor:pointer;font:inherit;transition:background .2s,border-color .2s,color .2s}
+    .room-btn:hover,.room-btn.active{background:rgba(220,230,235,.045);border-color:rgba(207,218,224,.18);border-left-color:#9c3039;color:#f0f3f4}
+    .room-btn .num{font:10px var(--mono);color:#c1cbd0;letter-spacing:.1em}
+    .room-btn .name{font-size:11px;line-height:1.45}
+    .room-btn .name small{display:block;color:#78858c;font:8px var(--mono);letter-spacing:.12em;margin-top:3px}
+    .right{right:26px;top:82px;width:264px;padding:15px;border-top:1px solid rgba(224,232,236,.32)}
+    .map-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .map-head strong{font:9px var(--mono);letter-spacing:.18em;font-weight:500;color:#d7dfe3}
+    .map-head span{font:8px var(--mono);color:var(--muted);letter-spacing:.12em}
+    .map-wrap{width:100%;aspect-ratio:1.27;background:#0b0f12;border:1px solid rgba(210,220,225,.12);padding:5px}
+    .map-wrap svg{width:100%;height:100%;display:block}
+    .map-note{font:8px/1.8 var(--mono);color:#77838a;margin-top:9px}
+    .map-dot{filter:drop-shadow(0 0 4px rgba(196,48,59,.55))}
+    .tools{position:fixed;z-index:5;right:26px;bottom:24px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:430px}
+    .tool-btn{border:1px solid rgba(207,218,224,.22);background:rgba(8,11,14,.94);color:#cbd4d9;padding:10px 13px;font:9px var(--mono);letter-spacing:.12em;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+    .tool-btn:hover,.tool-btn.active{border-color:#9b303a;background:#151014;color:#fff}
+    .bottom-left{position:fixed;z-index:4;left:26px;bottom:24px;display:flex;gap:18px;align-items:flex-end;pointer-events:none}
+    .controls{font:8px/1.9 var(--mono);color:#869198;letter-spacing:.05em}
+    .key{display:inline-block;min-width:19px;text-align:center;border:1px solid rgba(220,228,232,.2);padding:0 4px;margin:0 2px;color:#d5dde1;font:8px/17px var(--mono)}
+    .status{font:8px var(--mono);letter-spacing:.15em;color:#8e9aa1;border-left:1px solid var(--line);padding-left:15px}
+    .status b{display:block;color:#e4e9ec;font:16px/1.35 var(--mono);letter-spacing:.08em}
+    .entry{position:fixed;z-index:8;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 46%,rgba(18,23,27,.48),rgba(3,5,7,.91));transition:opacity .45s,visibility .45s}
+    .entry.hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .entry-card{position:relative;width:min(500px,calc(100% - 36px));padding:34px 38px 29px;border:1px solid rgba(214,224,229,.2);border-top:1px solid rgba(224,233,237,.48);background:rgba(7,10,13,.96);text-align:center;box-shadow:0 28px 100px rgba(0,0,0,.62)}
+    .entry-kicker{font:9px var(--mono);letter-spacing:.28em;color:#9ba7ad}
+    .entry h1{font-size:25px;letter-spacing:.16em;font-weight:400;margin:19px 0 10px;color:#eef2f4}
+    .entry p{font-size:11px;line-height:2;color:#9aa5ab;margin:0 auto 23px;max-width:370px}
+    .enter-btn{display:inline-block;background:#85232d;color:#f7f8f8;border:1px solid #a13a43;padding:13px 29px;font:9px var(--mono);letter-spacing:.2em;cursor:pointer;transition:background .2s,border-color .2s}
+    .enter-btn:hover{background:#a12b36;border-color:#c05a62}
+    .entry-foot{font:8px var(--mono);color:#68747b;letter-spacing:.13em;margin-top:18px}
+    .toast{position:fixed;z-index:7;left:50%;top:76px;transform:translateX(-50%);padding:9px 14px;background:rgba(8,11,14,.96);border:1px solid var(--line);font:9px var(--mono);letter-spacing:.1em;color:#dce3e6;opacity:0;transition:opacity .2s;pointer-events:none}
+    .toast.show{opacity:1}
+    .footer-note{position:fixed;z-index:4;left:50%;bottom:28px;transform:translateX(-50%);font:8px var(--mono);letter-spacing:.16em;color:rgba(190,198,203,.38);white-space:nowrap;pointer-events:none}
+    @media(max-width:760px){
+      .topbar{left:12px;right:12px;top:12px}.topmeta{display:none}
+      .left{left:12px;top:66px;width:194px;padding:12px}
+      .right{right:12px;top:auto;bottom:92px;width:194px;padding:10px}
+      .room-btn{padding:7px 5px}.room-btn .name{font-size:10px}.map-note{font-size:7px}
+      .tools{right:12px;bottom:12px;max-width:calc(100% - 24px)}
+      .tool-btn{padding:9px 10px;font-size:8px}
+      .bottom-left{left:12px;bottom:16px}.controls{display:none}.footer-note{display:none}
+      .current{font-size:15px}.entry-card{padding:28px 23px 24px}
+    }
+    @media(max-width:430px){
+      .left{width:166px}.right{width:166px}.room-btn .name small{font-size:7px}
+      .map-head strong{font-size:8px}.map-head span{font-size:7px}
+      .live{font-size:7px}.brand{font-size:9px}.status{display:none}
+    }
   </style>
 </head>
 <body>
-  <canvas id="scene" tabindex="0" aria-label="ET-2060 虚拟展厅三维灰模"></canvas>
+  <canvas id="scene" tabindex="0" aria-label="ET-2060 虚拟展厅三维空间"></canvas>
   <div class="grain"></div>
   <header class="topbar">
     <div class="brand"><b>ET-2060</b>　/　ECHO THRESHOLD</div>
-    <div class="topmeta">SPATIAL STUDY　·　ARCHITECTURAL DETAIL PASS 02</div>
-    <div class="live"><i></i> CHAMBER 02 / DETAIL PASS</div>
+    <div class="topmeta">VIRTUAL PUBLIC EXPRESSION OFFICE　·　2060</div>
+    <div class="live"><i></i> SPATIAL EXPERIENCE / LIVE</div>
   </header>
 
   <aside class="panel left">
@@ -48,20 +103,20 @@
     </nav>
     <div class="rule"></div>
     <div class="eyebrow">MODEL STATUS</div>
-    <div style="font-size:10px;color:#b8c0c5;line-height:1.8;margin-top:7px">建筑轮廓 / 连廊 / 展陈装置<br><span id="modelStatus" style="color:#7d878d">01 建筑灰模 / 待深化语音采集终端</span></div>
+    <div style="font-size:10px;color:#b8c0c5;line-height:1.8;margin-top:7px">建筑空间 / 展陈装置 / 交互路径<br><span id="modelStatus" style="color:#9aa5ab">01 准入登记终端 / 声纹采集装置</span></div>
   </aside>
 
   <aside class="panel right">
     <div class="map-head"><strong>GROUND FLOOR / PLAN</strong><span>01—04</span></div>
     <div class="map-wrap">
       <svg id="miniMap" viewBox="330 45 1010 780" role="img" aria-label="展厅平面动线示意图">
-        <g fill="none" stroke="#737d83" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <g fill="none" stroke="#737d83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M360 175 L397 175"/><path d="M600 176 C655 176 676 205 720 225 S800 238 866 238"/>
           <path d="M1015 414 C1018 450 1055 466 1110 490 S1188 526 1190 596"/>
           <path d="M918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562"/>
           <path d="M397 562 L360 562"/>
         </g>
-        <g fill="none" stroke="#aeb7bc" stroke-width="7">
+        <g fill="none" stroke="#aeb7bc" stroke-width="4">
           <rect x="397" y="70" width="205" height="210"/>
           <circle cx="1040" cy="244" r="175"/>
           <rect x="918" y="596" width="377" height="211"/>
@@ -71,7 +126,7 @@
           <circle cx="1040" cy="244" r="135"/><circle cx="1040" cy="244" r="103"/><circle cx="1040" cy="244" r="70"/>
           <ellipse cx="625" cy="562" rx="95" ry="160" stroke-dasharray="8 8"/>
         </g>
-        <path d="M360 175 L397 175 L600 176 C655 176 676 205 720 225 S800 238 866 238 C925 238 1000 238 1000 278 C1000 310 960 315 970 350 C980 385 1015 414 1018 450 C1055 466 1110 490 1188 526 L1190 596 L1190 698 L918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562 C780 562 735 562 625 562 C585 562 535 562 500 562 L360 562" fill="none" stroke="#b51f2b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M360 175 L397 175 L600 176 C655 176 676 205 720 225 S800 238 866 238 C925 238 1000 238 1000 278 C1000 310 960 315 970 350 C980 385 1015 414 1018 450 C1055 466 1110 490 1188 526 L1190 596 L1190 698 L918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562 C780 562 735 562 625 562 C585 562 535 562 500 562 L360 562" fill="none" stroke="#9b303a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
         <g fill="#d4dade" font-family="Arial,sans-serif" font-size="25" text-anchor="middle"><text x="500" y="185">01</text><text x="1040" y="255">02</text><text x="1105" y="710">03</text><text x="625" y="580">04</text></g>
         <circle id="mapDot" class="map-dot" cx="380" cy="175" r="12" fill="#e64a55" stroke="#fff" stroke-width="4"/>
       </svg>
@@ -83,7 +138,7 @@
     <div class="controls"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> 移动　　按住鼠标拖动：环视<br><span class="key">SHIFT</span> 加速　　<span class="key">T</span> 鸟瞰　<span class="key">C</span> 顶板</div>
     <div class="status"><span>POSITION / CHAMBER</span><b id="roomCode">01 / 04</b></div>
   </div>
-  <div class="footer-note">CONCEPTUAL SCALE · NOT FOR CONSTRUCTION</div>
+  <div class="footer-note">ET-2060 / SPATIAL EXHIBITION · CONCEPT STUDY</div>
   <div class="tools">
     <button class="tool-btn" id="topBtn">鸟瞰视图</button>
     <button class="tool-btn" id="roofBtn">显示顶板</button>
@@ -93,9 +148,9 @@
   <div class="entry" id="entry">
     <div class="entry-card">
       <div class="entry-kicker">ECHO THRESHOLD / ET-2060</div>
-      <h1>空间灰模漫游</h1>
-      <p>按已确认的四厅平面动线进入空间。快速定位将落在各厅入口内侧，便于检查视线、装置位置与通行关系。当前仍为建筑灰模，非施工尺寸。</p>
-      <button class="enter-btn" id="enterBtn">进入空间　/　ENTER</button>
+      <h1>回声阈值 · 虚拟展厅</h1>
+      <p>2060 年，公共表达在进入公共空间之前，必须经过声纹采集、语言编译与认知核验。沿既定动线进入四个展厅，体验一段从原始表达走向许可签发的单向流程。</p>
+      <button class="enter-btn" id="enterBtn">进入展厅　/　ENTER</button>
       <div class="entry-foot">WASD MOVE　·　DRAG TO LOOK　·　CLICK CLOUD TO ACTIVATE</div>
     </div>
   </div>
@@ -106,49 +161,162 @@
 
     const canvas = document.getElementById('scene');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = .94;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x090c0e);
-    scene.fog = new THREE.Fog(0x090c0e, 32, 78);
-    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 150);
+    scene.background = new THREE.Color(0x080b0e);
+    scene.fog = new THREE.Fog(0x080b0e, 28, 74);
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 150);
     camera.rotation.order = 'YXZ';
 
-    const hemi = new THREE.HemisphereLight(0xdce3e8, 0x252a2d, 1.05);
+    function makeStudioEnvironment() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      const base = ctx.createLinearGradient(0, 0, 0, 512);
+      base.addColorStop(0, '#080b0e'); base.addColorStop(.34, '#20282d');
+      base.addColorStop(.56, '#78848a'); base.addColorStop(.72, '#343d42');
+      base.addColorStop(1, '#090c0f');
+      ctx.fillStyle = base; ctx.fillRect(0, 0, 1024, 512);
+      const addSoftStrip = (x, w, alpha) => {
+        const g = ctx.createLinearGradient(x, 0, x + w, 0);
+        g.addColorStop(0, 'rgba(235,242,245,0)');
+        g.addColorStop(.35, 'rgba(235,242,245,' + alpha + ')');
+        g.addColorStop(.65, 'rgba(235,242,245,' + alpha + ')');
+        g.addColorStop(1, 'rgba(235,242,245,0)');
+        ctx.fillStyle = g; ctx.fillRect(x, 70, w, 340);
+      };
+      addSoftStrip(92, 68, .24); addSoftStrip(388, 112, .18);
+      addSoftStrip(760, 82, .22); addSoftStrip(925, 34, .12);
+      const horizon = ctx.createRadialGradient(512, 280, 10, 512, 280, 420);
+      horizon.addColorStop(0, 'rgba(210,222,228,.20)');
+      horizon.addColorStop(1, 'rgba(210,222,228,0)');
+      ctx.fillStyle = horizon; ctx.fillRect(0, 0, 1024, 512);
+      const texture = new THREE.CanvasTexture(c);
+      texture.mapping = THREE.EquirectangularReflectionMapping;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    function makeSurfaceMaps(kind) {
+      const size = 512;
+      const colorCanvas = document.createElement('canvas'); colorCanvas.width = colorCanvas.height = size;
+      const heightCanvas = document.createElement('canvas'); heightCanvas.width = heightCanvas.height = size;
+      const roughCanvas = document.createElement('canvas'); roughCanvas.width = roughCanvas.height = size;
+      const colorCtx = colorCanvas.getContext('2d');
+      const heightCtx = heightCanvas.getContext('2d');
+      const roughCtx = roughCanvas.getContext('2d');
+      const colorData = colorCtx.createImageData(size, size);
+      const heightData = heightCtx.createImageData(size, size);
+      const roughData = roughCtx.createImageData(size, size);
+      let seed = kind === 'metal' ? 206012 : 206019;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const k = (y * size + x) * 4;
+          const n = rand() - .5;
+          const grain = kind === 'metal'
+            ? Math.sin(y * .82 + Math.sin(x * .021) * 1.6) * 4.2 + Math.sin(y * 2.8) * 1.4 + n * 5.5
+            : Math.sin(x * .026 + Math.sin(y * .018) * 2.1) * 5.0 + Math.cos(y * .031 - x * .014) * 3.5 + n * 9.0;
+          const base = kind === 'metal' ? 190 : 174;
+          const v = Math.max(0, Math.min(255, base + grain));
+          colorData.data[k] = v; colorData.data[k + 1] = Math.min(255, v + 2);
+          colorData.data[k + 2] = Math.min(255, v + 4); colorData.data[k + 3] = 255;
+          const h = Math.max(0, Math.min(255, 128 + grain * (kind === 'metal' ? 1.7 : 1.35) + n * 8));
+          heightData.data[k] = heightData.data[k + 1] = heightData.data[k + 2] = h; heightData.data[k + 3] = 255;
+          const rv = kind === 'metal' ? 108 + Math.abs(n) * 38 + Math.abs(Math.sin(y * .11)) * 7 : 154 + Math.abs(n) * 28 + grain * .6;
+          roughData.data[k] = roughData.data[k + 1] = roughData.data[k + 2] = Math.max(0, Math.min(255, rv));
+          roughData.data[k + 3] = 255;
+        }
+      }
+      colorCtx.putImageData(colorData, 0, 0);
+      heightCtx.putImageData(heightData, 0, 0);
+      roughCtx.putImageData(roughData, 0, 0);
+      if (kind === 'metal') {
+        colorCtx.save(); colorCtx.globalAlpha = .10; colorCtx.strokeStyle = '#f4f7f8'; colorCtx.lineWidth = .6;
+        for (let n = 0; n < 160; n++) {
+          const y = rand() * size, x = rand() * size, len = 8 + rand() * 90;
+          colorCtx.beginPath(); colorCtx.moveTo(x, y); colorCtx.lineTo(Math.min(size, x + len), y + (rand() - .5) * .7); colorCtx.stroke();
+        }
+        colorCtx.restore();
+      } else {
+        colorCtx.save(); colorCtx.globalAlpha = .045;
+        for (let n = 0; n < 38; n++) {
+          const x = rand() * size, y = rand() * size, r = 12 + rand() * 70;
+          const g = colorCtx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, 'rgba(235,240,241,.55)'); g.addColorStop(1, 'rgba(235,240,241,0)');
+          colorCtx.fillStyle = g; colorCtx.beginPath(); colorCtx.arc(x, y, r, 0, Math.PI * 2); colorCtx.fill();
+        }
+        colorCtx.restore();
+      }
+      const makeTexture = (canvas, srgb = false) => {
+        const t = new THREE.CanvasTexture(canvas);
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        t.needsUpdate = true;
+        return t;
+      };
+      return { color: makeTexture(colorCanvas, true), rough: makeTexture(roughCanvas), bump: makeTexture(heightCanvas) };
+    }
+
+    function bindSurfaceMaps(maps, repeatX, repeatY) {
+      const bind = source => {
+        const t = source.clone();
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeatX, repeatY);
+        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        t.needsUpdate = true;
+        return t;
+      };
+      return { map: bind(maps.color), roughnessMap: bind(maps.rough), bumpMap: bind(maps.bump) };
+    }
+
+    const environmentTexture = makeStudioEnvironment();
+    scene.environment = environmentTexture;
+    scene.environmentIntensity = .72;
+    const metalMaps = makeSurfaceMaps('metal');
+    const stoneMaps = makeSurfaceMaps('stone');
+    const wallMaps = bindSurfaceMaps(metalMaps, 2.4, 1.35);
+    const floorMaps = bindSurfaceMaps(stoneMaps, 5.5, 5.5);
+    const detailMaps = bindSurfaceMaps(metalMaps, 1.25, 1.15);
+
+    const hemi = new THREE.HemisphereLight(0xdce3e8, 0x151a1e, .54);
     scene.add(hemi);
-    const keyLight = new THREE.DirectionalLight(0xe7edf0, 1.25);
+    const keyLight = new THREE.DirectionalLight(0xe7edf0, 1.55);
     keyLight.position.set(-12, 22, 18); keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.left = -35; keyLight.shadow.camera.right = 35;
     keyLight.shadow.camera.top = 35; keyLight.shadow.camera.bottom = -35;
+    keyLight.shadow.bias = -.00015; keyLight.shadow.normalBias = .035; keyLight.shadow.radius = 3;
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x89939a, 0.42);
+    const fillLight = new THREE.DirectionalLight(0x89939a, .28);
     fillLight.position.set(18, 10, -18); scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xb5c1c7, .34);
+    rimLight.position.set(10, 8, -24); scene.add(rimLight);
 
     const mats = {
-      floor: new THREE.MeshStandardMaterial({ color: 0x252a2d, roughness: .88, metalness: .12 }),
-      floorAlt: new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: .84, metalness: .1 }),
-      wall: new THREE.MeshStandardMaterial({ color: 0x626a6f, roughness: .92, metalness: .04 }),
-      wallDark: new THREE.MeshStandardMaterial({ color: 0x42494e, roughness: .9, metalness: .08 }),
-      trim: new THREE.MeshStandardMaterial({ color: 0x929ba0, roughness: .55, metalness: .35 }),
-      feature: new THREE.MeshStandardMaterial({ color: 0x777f84, roughness: .68, metalness: .24 }),
-      featureDark: new THREE.MeshStandardMaterial({ color: 0x353b3f, roughness: .58, metalness: .28 }),
-      red: new THREE.MeshStandardMaterial({ color: 0x9e202b, roughness: .5, metalness: .22 }),
-      ceiling: new THREE.MeshStandardMaterial({ color: 0x555d62, roughness: .92, side: THREE.DoubleSide, transparent: true, opacity: .76 }),
-      pit: new THREE.MeshStandardMaterial({ color: 0x101417, roughness: .34, metalness: .42 }),
-      step: new THREE.MeshStandardMaterial({ color: 0x292f33, roughness: .30, metalness: .36 }),
-      polished: new THREE.MeshStandardMaterial({ color: 0x242a2e, roughness: .24, metalness: .46 }),
-      glass: new THREE.MeshPhysicalMaterial({ color: 0x82919a, roughness: .18, metalness: .38, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false }),
-      glowWhite: new THREE.MeshBasicMaterial({ color: 0xdce8ed }),
-      glowRed: new THREE.MeshBasicMaterial({ color: 0xb51f2b }),
-      black: new THREE.MeshStandardMaterial({ color: 0x080a0c, roughness: .24, metalness: .62 }),
-      cable: new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: .42, metalness: .78 })
+      floor: new THREE.MeshStandardMaterial({ color: 0x252c30, ...floorMaps, roughness: .39, metalness: .18, bumpScale: .018, envMapIntensity: .78 }),
+      floorAlt: new THREE.MeshStandardMaterial({ color: 0x30383d, ...floorMaps, roughness: .42, metalness: .22, bumpScale: .016, envMapIntensity: .72 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0x566168, ...wallMaps, roughness: .43, metalness: .52, bumpScale: .012, envMapIntensity: .88, side: THREE.DoubleSide }),
+      wallDark: new THREE.MeshStandardMaterial({ color: 0x252c31, ...wallMaps, roughness: .36, metalness: .68, bumpScale: .014, envMapIntensity: .9, side: THREE.DoubleSide }),
+      trim: new THREE.MeshStandardMaterial({ color: 0xa7b1b7, ...detailMaps, roughness: .27, metalness: .78, bumpScale: .008, envMapIntensity: 1.12 }),
+      feature: new THREE.MeshStandardMaterial({ color: 0x5d676d, ...detailMaps, roughness: .34, metalness: .66, bumpScale: .012, envMapIntensity: .92 }),
+      featureDark: new THREE.MeshStandardMaterial({ color: 0x252c31, ...detailMaps, roughness: .31, metalness: .76, bumpScale: .012, envMapIntensity: .95 }),
+      red: new THREE.MeshStandardMaterial({ color: 0x741f29, roughness: .42, metalness: .34, emissive: 0x18070a, emissiveIntensity: .18 }),
+      ceiling: new THREE.MeshStandardMaterial({ color: 0x171d21, roughness: .56, metalness: .24, side: THREE.DoubleSide, transparent: true, opacity: .92 }),
+      pit: new THREE.MeshStandardMaterial({ color: 0x11171b, ...floorMaps, roughness: .30, metalness: .42, bumpScale: .018, envMapIntensity: .9 }),
+      step: new THREE.MeshStandardMaterial({ color: 0x292f33, ...floorMaps, roughness: .38, metalness: .32, bumpScale: .016, envMapIntensity: .8 }),
+      polished: new THREE.MeshStandardMaterial({ color: 0x30383d, ...floorMaps, roughness: .22, metalness: .46, bumpScale: .012, envMapIntensity: 1.08 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: 0xa5b5bd, roughness: .11, metalness: .04, transmission: .72, thickness: .16, ior: 1.48, clearcoat: 1, clearcoatRoughness: .1, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.15 }),
+      glowWhite: new THREE.MeshBasicMaterial({ color: 0xb9c7ce }),
+      glowRed: new THREE.MeshBasicMaterial({ color: 0x8c2933 }),
+      black: new THREE.MeshStandardMaterial({ color: 0x101519, ...detailMaps, roughness: .23, metalness: .76, bumpScale: .01, envMapIntensity: 1.15 }),
+      cable: new THREE.MeshStandardMaterial({ color: 0x1a2024, ...detailMaps, roughness: .32, metalness: .84, bumpScale: .008, envMapIntensity: 1.05 })
     };
     const world = new THREE.Group(); scene.add(world);
     const ceilingGroup = new THREE.Group(); scene.add(ceilingGroup);
@@ -167,6 +335,18 @@
       parent.add(mesh);
       if (opts.collision) collisionMeshes.push(mesh);
       return mesh;
+    }
+    function addChamferedBox(parent,w,h,d,material,x,y,z,bevel=.06,opts={}) {
+      const b=Math.max(.02,Math.min(bevel,w*.16,d*.16));
+      const shape=new THREE.Shape();
+      shape.moveTo(-w/2+b,-d/2);shape.lineTo(w/2-b,-d/2);shape.lineTo(w/2,-d/2+b);
+      shape.lineTo(w/2,d/2-b);shape.lineTo(w/2-b,d/2);shape.lineTo(-w/2+b,d/2);
+      shape.lineTo(-w/2,d/2-b);shape.lineTo(-w/2,-d/2+b);shape.closePath();
+      const geometry=new THREE.ExtrudeGeometry(shape,{depth:h,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:b*.34,bevelThickness:b*.34,curveSegments:1});
+      geometry.rotateX(-Math.PI/2);
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.position.set(x,y-h/2,z);mesh.castShadow=opts.castShadow!==false;mesh.receiveShadow=true;
+      parent.add(mesh);if(opts.collision)collisionMeshes.push(mesh);return mesh;
     }
     function addWall(x1,z1,x2,z2,material=mats.wall) {
       const dx=x2-x1, dz=z2-z1, len=Math.hypot(dx,dz);
@@ -187,17 +367,21 @@
       mesh.rotation.x=-Math.PI/2; mesh.position.set(x,y,z); world.add(mesh); return mesh;
     }
     function addArcWall(cx,cz,r,start,end,skipAngles,material=mats.wall) {
-      const step=Math.PI/54;
-      const count=Math.ceil((end-start)/step);
+      const step=Math.PI/90,count=Math.ceil((end-start)/step),runs=[];
+      let runStart=null;
       for(let i=0;i<count;i++){
-        const a1=start+(end-start)*i/count, a2=start+(end-start)*(i+1)/count, mid=(a1+a2)/2;
-        const skip=(skipAngles||[]).some(s=>{
-          let d=Math.atan2(Math.sin(mid-s.center),Math.cos(mid-s.center));
-          return Math.abs(d)<s.half;
-        });
-        if(skip) continue;
-        addWall(cx+r*Math.cos(a1),cz+r*Math.sin(a1),cx+r*Math.cos(a2),cz+r*Math.sin(a2),material);
+        const a1=start+(end-start)*i/count,a2=start+(end-start)*(i+1)/count,mid=(a1+a2)/2;
+        const skip=(skipAngles||[]).some(s=>Math.abs(Math.atan2(Math.sin(mid-s.center),Math.cos(mid-s.center)))<s.half);
+        if(!skip){if(runStart===null)runStart=a1;addWall(cx+r*Math.cos(a1),cz+r*Math.sin(a1),cx+r*Math.cos(a2),cz+r*Math.sin(a2),material);}
+        else if(runStart!==null){runs.push([runStart,a1]);runStart=null;}
       }
+      if(runStart!==null)runs.push([runStart,end]);
+      runs.forEach(([a1,a2])=>{
+        const span=a2-a1,segments=Math.max(12,Math.ceil(span/(Math.PI/90))),radius=r-wallThickness*.5-.018;
+        const geometry=new THREE.CylinderGeometry(radius,radius,wallHeight,segments,1,true,Math.PI/2-a2,span);
+        const shell=new THREE.Mesh(geometry,material);shell.position.set(cx,wallHeight/2,cz);
+        shell.castShadow=false;shell.receiveShadow=true;world.add(shell);
+      });
     }
     function addRectRoom(xMin,xMax,zMin,zMax,openings={}) {
       addFloorRect((xMin+xMax)/2,(zMin+zMax)/2,xMax-xMin,zMax-zMin);
@@ -231,10 +415,28 @@
       shape.closePath();
       const geom=new THREE.ShapeGeometry(shape,1); geom.rotateX(-Math.PI/2);
       const floor=new THREE.Mesh(geom,mats.floorAlt); floor.position.y=.015; floor.receiveShadow=true; world.add(floor);
-      for(let i=0;i<left.length-1;i++){
-        addWall(left[i].x,left[i].z,left[i+1].x,left[i+1].z,mats.wallDark);
-        addWall(right[i].x,right[i].z,right[i+1].x,right[i+1].z,mats.wallDark);
-      }
+      const addRibbonWall = edge => {
+        const positions = [], uvs = [], indices = [];
+        let distance = 0;
+        for (let i = 0; i < edge.length; i++) {
+          if (i) distance += edge[i].distanceTo(edge[i - 1]);
+          positions.push(edge[i].x, 0, edge[i].z, edge[i].x, wallHeight, edge[i].z);
+          uvs.push(distance * .22, 0, distance * .22, 1);
+          if (i < edge.length - 1) {
+            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            indices.push(a, c, b, c, d, b);
+          }
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geometry.setIndex(indices); geometry.computeVertexNormals();
+        const wall = new THREE.Mesh(geometry, mats.wallDark);
+        wall.castShadow = true; wall.receiveShadow = true;
+        world.add(wall); collisionMeshes.push(wall);
+      };
+      addRibbonWall(left);
+      addRibbonWall(right);
       if(withGuide){
         const guidePts=samples.map(p=>new THREE.Vector3(p.x,.085,p.z));
         const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(guidePts),new THREE.LineBasicMaterial({color:0x8f202a,transparent:true,opacity:.92}));
@@ -243,15 +445,15 @@
       return samples;
     }
     function addLabel(text,sub,x,y,z,scale=1) {
-      const c=document.createElement('canvas'); c.width=1024;c.height=256;
-      const ctx=c.getContext('2d');
-      ctx.fillStyle='rgba(12,15,17,.72)';ctx.fillRect(0,0,c.width,c.height);
-      ctx.strokeStyle='rgba(210,220,225,.42)';ctx.lineWidth=3;ctx.strokeRect(4,4,c.width-8,c.height-8);
-      ctx.fillStyle='#edf0f2';ctx.font='600 62px "Microsoft YaHei",Arial,sans-serif';ctx.fillText(text,52,112);
-      ctx.fillStyle='#a7b0b5';ctx.font='28px Arial,sans-serif';ctx.fillText(sub,54,170);
+      const c=document.createElement('canvas');c.width=1024;c.height=256;const ctx=c.getContext('2d');
+      ctx.clearRect(0,0,c.width,c.height);
+      ctx.fillStyle='rgba(143,39,49,.92)';ctx.fillRect(48,42,7,7);
+      ctx.strokeStyle='rgba(210,220,225,.28)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(68,46);ctx.lineTo(970,46);ctx.stroke();
+      ctx.fillStyle='#e8edef';ctx.font='500 58px "Microsoft YaHei",Arial,sans-serif';ctx.fillText(text,48,130);
+      ctx.fillStyle='#9aa6ac';ctx.font='24px Arial,sans-serif';ctx.fillText(sub,50,184);
       const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
-      sprite.position.set(x,y,z);sprite.scale.set(4.6*scale,1.15*scale,1);world.add(sprite);return sprite;
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.92}));
+      sprite.position.set(x,y,z);sprite.scale.set(4.8*scale,1.18*scale,1);world.add(sprite);return sprite;
     }
     function addEllipseTube(cx,cz,rx,rz,y,radius,material) {
       const pts=[];for(let i=0;i<=100;i++){const a=i/100*Math.PI*2;pts.push(new THREE.Vector3(cx+rx*Math.cos(a),y,cz+rz*Math.sin(a)));}
@@ -336,24 +538,45 @@
       addBox(world,.045,4.0,.06,mats.featureDark,-16.94,2.08,z,{castShadow:false});
       addBox(world,.045,4.0,.06,mats.featureDark,-9.06,2.08,z,{castShadow:false});
     }
-    addBox(world,8.0,.07,.08,mats.featureDark,R01.x,4.08,15.78,{castShadow:false});
-    addBox(world,5.4,.16,.18,mats.featureDark,R01.x,2.65,15.68);
-    addBox(world,5.0,1.9,.14,mats.black,R01.x,2.58,15.52);
-    const intakeGlass=new THREE.Mesh(new THREE.PlaneGeometry(4.78,1.68),new THREE.MeshBasicMaterial({color:0x11171b,transparent:true,opacity:.96,side:THREE.DoubleSide}));
-    intakeGlass.position.set(R01.x,2.58,15.43);world.add(intakeGlass);
-    addTubeLine(world,[[R01.x-2.15,2.58,15.39],[R01.x-1.62,2.58,15.39],[R01.x-1.2,2.83,15.39],[R01.x-.78,2.32,15.39],[R01.x-.26,2.72,15.39],[R01.x+.26,2.42,15.39],[R01.x+.82,2.66,15.39],[R01.x+1.4,2.49,15.39],[R01.x+2.15,2.58,15.39]],.014,mats.glowWhite,100);
-    addTubeLine(world,[[R01.x-2.16,2.18,15.39],[R01.x+2.16,2.18,15.39]],.009,mats.glowRed,24);
-    // Monolithic black-stone voice terminal with a luminous circular pickup ring.
-    addBox(world,1.8,.86,1.15,mats.black,R01.x,0.48,10.55);
-    addBox(world,1.95,.09,1.28,mats.trim,R01.x,.94,10.55);
-    const micRing=new THREE.Mesh(new THREE.TorusGeometry(.34,.024,10,72),mats.glowWhite);
-    micRing.rotation.x=-Math.PI/2;micRing.position.set(R01.x,1.02,10.55);world.add(micRing);
-    const micCore=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.045,32),mats.glowRed);
-    micCore.position.set(R01.x,1.015,10.55);world.add(micCore);
-    const statusPane=new THREE.Mesh(new THREE.PlaneGeometry(2.65,.86),new THREE.MeshPhysicalMaterial({color:0x9eabb1,roughness:.16,metalness:.25,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));
-    statusPane.position.set(R01.x,2.05,12.75);world.add(statusPane);
-    addTubeLine(world,[[R01.x-1.18,1.68,12.73],[R01.x+1.18,1.68,12.73]],.012,mats.glowRed,32);
-    const intakeLight=new THREE.PointLight(0xc9d8df,1.7,6,2);intakeLight.position.set(R01.x,2.1,10.5);world.add(intakeLight);
+    // Oversized suspended optical screen: the room's primary visual anchor.
+    addChamferedBox(world,6.95,2.72,.22,mats.black,R01.x,2.72,15.54,.085,{castShadow:false});
+    const intakeGlass=new THREE.Mesh(new THREE.PlaneGeometry(6.62,2.40),mats.glass);
+    intakeGlass.position.set(R01.x,2.72,15.405);world.add(intakeGlass);
+    const registrationCanvas=document.createElement('canvas');registrationCanvas.width=1600;registrationCanvas.height=580;
+    const registrationCtx=registrationCanvas.getContext('2d');
+    const screenWash=registrationCtx.createLinearGradient(0,0,0,580);
+    screenWash.addColorStop(0,'rgba(11,17,21,.82)');screenWash.addColorStop(1,'rgba(8,12,16,.62)');
+    registrationCtx.fillStyle=screenWash;registrationCtx.fillRect(0,0,1600,580);
+    registrationCtx.strokeStyle='rgba(194,207,214,.12)';registrationCtx.lineWidth=1;
+    for(let x=0;x<1600;x+=80){registrationCtx.beginPath();registrationCtx.moveTo(x,0);registrationCtx.lineTo(x,580);registrationCtx.stroke();}
+    for(let y=0;y<580;y+=58){registrationCtx.beginPath();registrationCtx.moveTo(0,y);registrationCtx.lineTo(1600,y);registrationCtx.stroke();}
+    registrationCtx.fillStyle='#a9b7be';registrationCtx.font='24px monospace';registrationCtx.fillText('ET-2060   /   PUBLIC EXPRESSION ADMISSION ACT',74,72);
+    registrationCtx.fillStyle='#eef2f3';registrationCtx.font='500 66px "Microsoft YaHei",Arial,sans-serif';registrationCtx.fillText('公共表达准入核验',74,190);
+    registrationCtx.fillStyle='#c2ccd1';registrationCtx.font='30px "Microsoft YaHei",Arial,sans-serif';registrationCtx.fillText('凡拟向第三方公开之言论，须经声纹建档与合规收敛。',76,258);
+    registrationCtx.fillStyle='#87959c';registrationCtx.font='21px monospace';registrationCtx.fillText('PROTOCOL 00   /   VOICE TRACE   /   IDENTITY RECORD',76,318);
+    registrationCtx.strokeStyle='rgba(212,224,230,.76)';registrationCtx.lineWidth=2.2;registrationCtx.beginPath();
+    for(let x=0;x<1420;x+=4){const y=420+Math.sin(x*.018)*27+Math.sin(x*.047)*12+Math.sin(x*.006)*34;if(x===0)registrationCtx.moveTo(76+x,y);else registrationCtx.lineTo(76+x,y);}
+    registrationCtx.stroke();
+    registrationCtx.strokeStyle='rgba(143,39,49,.9)';registrationCtx.lineWidth=2;registrationCtx.beginPath();registrationCtx.moveTo(76,500);registrationCtx.lineTo(1518,500);registrationCtx.stroke();
+    registrationCtx.fillStyle='#9aa8af';registrationCtx.font='18px monospace';registrationCtx.fillText('RAW SPEECH  /  CAPTURED BEFORE NORMALIZATION',76,545);
+    const registrationTexture=new THREE.CanvasTexture(registrationCanvas);registrationTexture.colorSpace=THREE.SRGBColorSpace;
+    const screenData=new THREE.Mesh(new THREE.PlaneGeometry(6.46,2.30),new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.94,side:THREE.DoubleSide,depthWrite:false}));
+    screenData.position.set(R01.x,2.72,15.382);world.add(screenData);
+    addBox(world,6.98,.028,.045,mats.trim,R01.x,4.09,15.38,{castShadow:false});
+    addBox(world,6.98,.028,.045,mats.trim,R01.x,1.35,15.38,{castShadow:false});
+    addBox(world,.028,2.70,.045,mats.trim,R01.x-3.47,2.72,15.38,{castShadow:false});
+    addBox(world,.028,2.70,.045,mats.trim,R01.x+3.47,2.72,15.38,{castShadow:false});
+    addTubeLine(world,[[R01.x-2.62,4.12,15.58],[R01.x-2.62,4.23,15.58]],.012,mats.cable,8);
+    addTubeLine(world,[[R01.x+2.62,4.12,15.58],[R01.x+2.62,4.23,15.58]],.012,mats.cable,8);
+    addTubeLine(world,[[R01.x-2.9,2.12,15.365],[R01.x+2.9,2.12,15.365]],.006,mats.glowRed,48);
+    // Monolithic chamfered intake plinth with one restrained tactile capture ring.
+    addChamferedBox(world,2.12,.88,1.46,mats.black,R01.x,.48,10.55,.09);
+    addChamferedBox(world,2.22,.085,1.54,mats.trim,R01.x,.94,10.55,.045,{castShadow:false});
+    const micRing=new THREE.Mesh(new THREE.TorusGeometry(.39,.018,10,88),mats.glowWhite);
+    micRing.rotation.x=-Math.PI/2;micRing.position.set(R01.x,1.01,10.55);world.add(micRing);
+    const micCore=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.035,40),mats.glowRed);
+    micCore.position.set(R01.x,1.005,10.55);world.add(micCore);
+    const intakeLight=new THREE.PointLight(0xc9d8df,1.05,5,2);intakeLight.position.set(R01.x,1.9,10.5);world.add(intakeLight);
     addLabel('01 / 认知登记站','VOICE REGISTRATION · RAW INPUT',R01.x,3.65,11.8,.95);
 
     // 02 — UNFORMED ZONE: tall circular chamber, sunken concentric listening well and suspended particle voice cloud.
@@ -445,7 +668,7 @@
     }
     particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));
     particleGeometry.setAttribute('color',new THREE.BufferAttribute(particleColors,3));
-    const particleMaterial=new THREE.PointsMaterial({size:.055,map:glowTexture,transparent:true,opacity:.84,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+    const particleMaterial=new THREE.PointsMaterial({size:.038,map:glowTexture,transparent:true,opacity:.52,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
     const cloudPoints=new THREE.Points(particleGeometry,particleMaterial);cloudGroup.add(cloudPoints);
 
     // Three subtle contour shells give the cloud its shifting, almost biological edge.
@@ -460,30 +683,30 @@
         pts.push(v);
       }
       const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');
-      const line=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.008,5,true),new THREE.MeshBasicMaterial({color:ringIndex===2?0xb51f2b:0xdce6eb,transparent:true,opacity:ringIndex===2?.18:.34}));
+      const line=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.006,5,true),new THREE.MeshBasicMaterial({color:ringIndex===2?0x8c2933:0xc4d0d6,transparent:true,opacity:ringIndex===2?.11:.22}));
       cloudGroup.add(line);cloudContours.push(line);
     }
 
     // Vertical capture filaments descend from the ceiling aperture and converge around the cloud.
     const filamentGroup=new THREE.Group();world.add(filamentGroup);
-    const filamentMaterial=new THREE.LineBasicMaterial({color:0xcbd8df,transparent:true,opacity:.22,depthWrite:false});
-    const filamentRedMaterial=new THREE.LineBasicMaterial({color:0xb51f2b,transparent:true,opacity:.35,depthWrite:false});
-    for(let i=0;i<82;i++){
+    const filamentMaterial=new THREE.LineBasicMaterial({color:0xcbd8df,transparent:true,opacity:.14,depthWrite:false});
+    const filamentRedMaterial=new THREE.LineBasicMaterial({color:0x8c2933,transparent:true,opacity:.22,depthWrite:false});
+    for(let i=0;i<48;i++){
       const a=Math.random()*Math.PI*2;
       const radius=.35+Math.random()*1.65;
       const x=R02.x+Math.cos(a)*radius,z=R02.z+Math.sin(a)*radius;
       const yEnd=3.25+Math.random()*.7;
-      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,7.28,z),new THREE.Vector3(x+(Math.random()-.5)*.12,yEnd,z+(Math.random()-.5)*.12)]),i%19===0?filamentRedMaterial:filamentMaterial);
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,7.28,z),new THREE.Vector3(x+(Math.random()-.5)*.12,yEnd,z+(Math.random()-.5)*.12)]),i%23===0?filamentRedMaterial:filamentMaterial);
       filamentGroup.add(line);
     }
-    const shaftLight=new THREE.SpotLight(0xdce8ee,8.5,13,Math.PI/7,.72,1.4);
+    const shaftLight=new THREE.SpotLight(0xdce8ee,4.6,13,Math.PI/7,.72,1.4);
     shaftLight.position.set(R02.x,7.1,R02.z);shaftLight.target.position.set(R02.x,2.65,R02.z);scene.add(shaftLight,shaftLight.target);
-    const cloudLight=new THREE.PointLight(0xd4e2e9,3.2,8,2);cloudLight.position.set(R02.x-0.4,2.85,R02.z);scene.add(cloudLight);
+    const cloudLight=new THREE.PointLight(0xd4e2e9,1.9,8,2);cloudLight.position.set(R02.x-0.4,2.85,R02.z);scene.add(cloudLight);
 
     // A fine optical scan plane crosses the cloud; its line moves slowly through the suspended particles.
-    const scanLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(R02.x-.02,0,R02.z-1.72),new THREE.Vector3(R02.x-.02,0,R02.z+1.72)]),new THREE.LineBasicMaterial({color:0xeaf2f5,transparent:true,opacity:.72}));
+    const scanLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(R02.x-.02,0,R02.z-1.72),new THREE.Vector3(R02.x-.02,0,R02.z+1.72)]),new THREE.LineBasicMaterial({color:0xdce7ec,transparent:true,opacity:.42}));
     scanLine.position.y=2.78;world.add(scanLine);
-    const scanHalo=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.5),new THREE.MeshBasicMaterial({color:0x9eb7c2,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
+    const scanHalo=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.5),new THREE.MeshBasicMaterial({color:0x9eb7c2,transparent:true,opacity:.025,side:THREE.DoubleSide,depthWrite:false}));
     scanHalo.position.set(R02.x-.03,2.78,R02.z);scanHalo.rotation.y=-Math.PI/2;world.add(scanHalo);
 
     // The click target is invisible: the exhibit itself remains visually uninterrupted.
@@ -529,7 +752,7 @@
       addBox(world,.035,4.0,.055,mats.featureDark,x,2.08,-5.18,{castShadow:false});
     }
     addBox(world,14.2,.06,.16,mats.featureDark,11.25,4.12,-9.55,{castShadow:false});
-    const rodCount=154,rodGeometry=new THREE.CylinderGeometry(.018,.022,1,6);
+    const rodCount=128,rodGeometry=new THREE.CylinderGeometry(.018,.022,1,6);
     const rodField=new THREE.InstancedMesh(rodGeometry,mats.trim,rodCount);
     rodField.castShadow=true;rodField.receiveShadow=true;
     const dummy=new THREE.Object3D();
@@ -549,17 +772,17 @@
       cap.position.set(x,4.03-length,-9.48+.055*Math.sin(t*11));world.add(cap);
     }
     addTubeLine(world,[[4.22,2.27,-9.5],[18.22,2.27,-9.5]],.012,mats.glowRed,120);
-    const laserBloom=new THREE.Mesh(new THREE.PlaneGeometry(14,.09),new THREE.MeshBasicMaterial({color:0xb51f2b,transparent:true,opacity:.12,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const laserBloom=new THREE.Mesh(new THREE.PlaneGeometry(14,.09),new THREE.MeshBasicMaterial({color:0x8c2933,transparent:true,opacity:.075,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
     laserBloom.position.set(11.22,2.27,-9.49);world.add(laserBloom);
     addTubeLine(world,[[14.62,.085,-5.08],[14.62,.085,-6.45],[13.5,.085,-7.85],[11.7,.085,-8.75],[9.3,.085,-9.0],[6.8,.085,-9.08],[4.0,.085,-9.1]],.016,mats.glowWhite,96);
-    const thresholdLight=new THREE.PointLight(0xb51f2b,1.25,8,2);thresholdLight.position.set(11.2,2.25,-9.5);world.add(thresholdLight);
+    const thresholdLight=new THREE.PointLight(0x8c2933,.72,8,2);thresholdLight.position.set(11.2,2.25,-9.5);world.add(thresholdLight);
     addLabel('03 / 判断收敛场','CONVERGENCE ZONE · 65% ECHO THRESHOLD',R03.x,3.55,-6.0,.9);
 
     // 04 — PERMIT EXIT: pale mineral chamber under a large elliptical skylight, a deliberate tonal reversal.
     const R04={x:-8.0,z:-3.68,r:9.8};
-    const exitWallMat=new THREE.MeshStandardMaterial({color:0x9aa0a1,roughness:.76,metalness:.035});
-    const exitFloorMat=new THREE.MeshStandardMaterial({color:0x737a7c,roughness:.27,metalness:.32});
-    const exitRimMat=new THREE.MeshStandardMaterial({color:0xe0e5e6,roughness:.22,metalness:.42,emissive:0x566166,emissiveIntensity:.2});
+    const exitWallMat=new THREE.MeshStandardMaterial({color:0xb6bec1,...wallMaps,roughness:.56,metalness:.08,bumpScale:.01,envMapIntensity:.72,side:THREE.DoubleSide});
+    const exitFloorMat=new THREE.MeshStandardMaterial({color:0x7b8589,...floorMaps,roughness:.32,metalness:.22,bumpScale:.012,envMapIntensity:.92});
+    const exitRimMat=new THREE.MeshStandardMaterial({color:0xd5dde0,...detailMaps,roughness:.25,metalness:.74,bumpScale:.008,emissive:0x252e33,emissiveIntensity:.08,envMapIntensity:1.12});
     // The 03→04 passage enters the circular hall through its south-east portal; the west portal remains the final OUT.
     const exitOpenings=[{center:Math.PI,half:.24},{center:-.586,half:.24}];
     addCircleFloor(R04.x,R04.z,R04.r,exitFloorMat);
@@ -584,9 +807,9 @@
     const sigRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,96),exitRimMat);
     sigRing.rotation.x=-Math.PI/2;sigRing.position.set(R04.x,.095,R04.z);world.add(sigRing);
     const exitTarget=new THREE.Object3D();exitTarget.position.set(R04.x,0,R04.z);world.add(exitTarget);
-    const exitSpot=new THREE.SpotLight(0xffffff,34,34,Math.PI/4,.88,1.2);
+    const exitSpot=new THREE.SpotLight(0xffffff,19,34,Math.PI/4,.88,1.2);
     exitSpot.position.set(R04.x,10.5,R04.z);exitSpot.target=exitTarget;exitSpot.castShadow=true;exitSpot.shadow.mapSize.set(1024,1024);scene.add(exitSpot,exitSpot.target);
-    const exitFill=new THREE.PointLight(0xe1e7e8,4.2,24,2);exitFill.position.set(R04.x,3.2,R04.z);scene.add(exitFill);
+    const exitFill=new THREE.PointLight(0xe1e7e8,2.5,24,2);exitFill.position.set(R04.x,3.2,R04.z);scene.add(exitFill);
     addLabel('04 / 认知许可出口','PERMIT EXIT · FINAL AUTHORIZATION',R04.x,3.8,R04.z-5.3,.88);
 
     // Three connecting passages preserve the order and relative placement of the supplied plan: 01 → 02 → 03 → 04.
@@ -611,25 +834,25 @@
     }
     // Hundreds of pin-light fibres hang over the curved archive passage.
     const archiveFibreGroup=new THREE.Group();world.add(archiveFibreGroup);
-    const fibreMat=new THREE.LineBasicMaterial({color:0xbac8cf,transparent:true,opacity:.34,depthWrite:false});
+    const fibreMat=new THREE.LineBasicMaterial({color:0xbac8cf,transparent:true,opacity:.18,depthWrite:false});
     const fibreTipMat=new THREE.MeshBasicMaterial({color:0xe2edf2});
-    for(let i=0;i<56;i++){
+    for(let i=0;i<34;i++){
       const t=.08+Math.random()*.84;const p=soundCurve.getPointAt(t);
       const x=p.x+(Math.random()-.5)*2.0,z=p.z+(Math.random()-.5)*1.5;
       const yEnd=2.45+Math.random()*1.25;
       const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,4.08,z),new THREE.Vector3(x,yEnd,z)]),fibreMat);archiveFibreGroup.add(line);
-      const tip=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),fibreTipMat);tip.position.set(x,yEnd,z);archiveFibreGroup.add(tip);
+      const tip=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),fibreTipMat);tip.position.set(x,yEnd,z);archiveFibreGroup.add(tip);
     }
     // A thin stream of particles follows the floor guide line from the listening chamber toward hall 03.
-    const streamCount=520,streamPositions=new Float32Array(streamCount*3),streamBase=new Float32Array(streamCount),streamSide=new Float32Array(streamCount);
+    const streamCount=320,streamPositions=new Float32Array(streamCount*3),streamBase=new Float32Array(streamCount),streamSide=new Float32Array(streamCount);
     const streamColors=new Float32Array(streamCount*3);
     for(let i=0;i<streamCount;i++){
-      streamBase[i]=Math.random();streamSide[i]=(Math.random()-.5)*1.65;
-      const red=Math.random()<.018;const c=red?new THREE.Color(0xb51f2b):new THREE.Color(0xcbd7dd);
+      streamBase[i]=Math.random();streamSide[i]=(Math.random()-.5)*.95;
+      const red=Math.random()<.008;const c=red?new THREE.Color(0xb51f2b):new THREE.Color(0xcbd7dd);
       streamColors[i*3]=c.r;streamColors[i*3+1]=c.g;streamColors[i*3+2]=c.b;
     }
     const streamGeo=new THREE.BufferGeometry();streamGeo.setAttribute('position',new THREE.BufferAttribute(streamPositions,3));streamGeo.setAttribute('color',new THREE.BufferAttribute(streamColors,3));
-    const streamMat=new THREE.PointsMaterial({size:.043,map:glowTexture,transparent:true,opacity:.72,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
+    const streamMat=new THREE.PointsMaterial({size:.031,map:glowTexture,transparent:true,opacity:.48,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
     const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
     animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
     const responsibilityPassage=addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35]],2.45,true);
@@ -654,10 +877,10 @@
     }
 
     // Sound-wave corridor placeholder: repeated vertical fins following the outer bend.
-    for(let i=5;i<soundPassage.length-5;i+=2){
+    for(let i=5;i<soundPassage.length-5;i+=3){
       const p=soundPassage[i];
       const t=i/soundPassage.length;
-      const h=1.1+Math.abs(Math.sin(t*Math.PI*3.2))*1.45;
+      const h=.78+Math.abs(Math.sin(t*Math.PI*3.2))*1.12;
       const fin=addBox(world,.075,h,.075,mats.featureDark,p.x+.92,h/2+.06,p.z,{castShadow:true});
       fin.rotation.y=.12*Math.sin(t*Math.PI*2);
     }
@@ -699,7 +922,7 @@
       document.getElementById('currentName').textContent=roomPos[i].name;
       document.getElementById('currentEn').textContent=roomPos[i].en;
       document.getElementById('roomCode').textContent=String(i+1).padStart(2,'0')+' / 04';
-      const status=['01 采集终端形态已细化 / 语音识别交互待接入','02 粒子声纹核心 / 下沉环形声场已细化','03 悬挂声波阵列 / 65%阈值与断缆已建立','04 椭圆天窗 / 许可签署终端已建立'];
+      const status=['01 准入登记主体 / 悬浮光学主屏','02 原始声纹粒子场 / 声压响应','03 语言收敛阵列 / 65% 回声阈值','04 认知许可签署 / 银灰天光出口'];
       document.getElementById('modelStatus').textContent=status[i];
       document.querySelectorAll('.room-btn').forEach((b,n)=>b.classList.toggle('active',n===i));
     }
@@ -744,10 +967,10 @@
       cloudGroup.scale.setScalar(cloudScale);
       cloudPoints.rotation.y=elapsed*.055;
       cloudContours.forEach((line,i)=>{line.rotation.y=elapsed*(i%2?-.075:.06);});
-      particleMaterial.opacity=.60+proximity*.25+voiceLevel*.13;
-      particleMaterial.size=.045+proximity*.012+voiceLevel*.018;
-      cloudLight.intensity=2.0+proximity*3.2+voiceLevel*2.8+voicePulse*1.5;
-      shaftLight.intensity=5.2+proximity*2.0+voiceLevel*2.2;
+      particleMaterial.opacity=.42+proximity*.16+voiceLevel*.10;
+      particleMaterial.size=.034+proximity*.008+voiceLevel*.012;
+      cloudLight.intensity=1.15+proximity*1.8+voiceLevel*1.35+voicePulse*.75;
+      shaftLight.intensity=3.4+proximity*1.3+voiceLevel*1.4;
       scanLine.position.y=2.78+Math.sin(elapsed*.48)*.92;
       scanHalo.position.y=scanLine.position.y;
       const attr=particleGeometry.getAttribute('position');
