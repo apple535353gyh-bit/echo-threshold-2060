@@ -110,9 +110,10 @@
     <div class="map-head"><strong>GROUND FLOOR / PLAN</strong><span>01—04</span></div>
     <div class="map-wrap">
       <svg id="miniMap" viewBox="330 45 1010 780" role="img" aria-label="展厅平面动线示意图">
+        <rect x="345" y="55" width="965" height="760" fill="none" stroke="#69747a" stroke-width="5"/>
         <g fill="none" stroke="#737d83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M360 175 L397 175"/><path d="M600 176 C655 176 676 205 720 225 S800 238 866 238"/>
-          <path d="M1015 414 C1018 450 1055 466 1110 490 S1188 526 1190 596"/>
+          <path d="M1155 380 C1170 430 1210 438 1232 476 S1240 548 1190 596"/>
           <path d="M918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562"/>
           <path d="M397 562 L360 562"/>
         </g>
@@ -126,7 +127,7 @@
           <circle cx="1040" cy="244" r="135"/><circle cx="1040" cy="244" r="103"/><circle cx="1040" cy="244" r="70"/>
           <ellipse cx="625" cy="562" rx="95" ry="160" stroke-dasharray="8 8"/>
         </g>
-        <path d="M360 175 L397 175 L600 176 C655 176 676 205 720 225 S800 238 866 238 C925 238 1000 238 1000 278 C1000 310 960 315 970 350 C980 385 1015 414 1018 450 C1055 466 1110 490 1188 526 L1190 596 L1190 698 L918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562 C780 562 735 562 625 562 C585 562 535 562 500 562 L360 562" fill="none" stroke="#9b303a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M360 175 L397 175 L600 176 C655 176 676 205 720 225 S800 238 866 238 C925 238 1040 238 1100 300 C1140 342 1160 365 1155 380 C1170 430 1210 438 1232 476 S1240 548 1190 596 L1190 698 L918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562 C780 562 735 562 625 562 C585 562 535 562 500 562 L360 562" fill="none" stroke="#9b303a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
         <g fill="#d4dade" font-family="Arial,sans-serif" font-size="25" text-anchor="middle"><text x="500" y="185">01</text><text x="1040" y="255">02</text><text x="1105" y="710">03</text><text x="625" y="580">04</text></g>
         <circle id="mapDot" class="map-dot" cx="380" cy="175" r="12" fill="#e64a55" stroke="#fff" stroke-width="4"/>
       </svg>
@@ -478,6 +479,8 @@
       };
       addRibbonWall(left);
       addRibbonWall(right);
+      addTubeLine(world,left.map(p=>[p.x,wallHeight+.025,p.z]),.032,mats.trim,Math.max(32,samples.length*2));
+      addTubeLine(world,right.map(p=>[p.x,wallHeight+.025,p.z]),.032,mats.trim,Math.max(32,samples.length*2));
       if(withGuide){
         const guidePts=samples.map(p=>new THREE.Vector3(p.x,.085,p.z));
         const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(guidePts),new THREE.LineBasicMaterial({color:0x8f202a,transparent:true,opacity:.92}));
@@ -508,6 +511,27 @@
       const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,6,false),material);
       attachToScene(parent,mesh,'addTubeLine');return mesh;
     }
+
+    // Continuous site datum and perimeter frame, matching the supplied roofless overview.
+    const site={west:-20.5,east:20.2,south:-16.3,north:17.8};
+    const siteBase=new THREE.Mesh(new THREE.BoxGeometry(site.east-site.west,.24,site.north-site.south),mats.floor);
+    siteBase.position.set((site.west+site.east)/2,-.18,(site.south+site.north)/2);
+    siteBase.receiveShadow=true;world.add(siteBase);
+    // West perimeter has two deliberate openings: public entry to 01 and exit from 04.
+    addWall(site.west,site.south,site.east,site.south,mats.wallDark);
+    addWall(site.west,site.north,site.east,site.north,mats.wallDark);
+    addWall(site.east,site.south,site.east,site.north,mats.wallDark);
+    addWall(site.west,site.south,site.west,-5.38,mats.wallDark);
+    addWall(site.west,-1.98,site.west,10.1,mats.wallDark);
+    addWall(site.west,13.5,site.west,site.north,mats.wallDark);
+    // A continuous brushed-metal coping makes the rectangular enclosure legible in bird's-eye view.
+    const siteCapY=wallHeight+.035,siteCapR=.052;
+    addTubeLine(world,[[site.west,siteCapY,site.south],[site.east,siteCapY,site.south]],siteCapR,mats.trim,160);
+    addTubeLine(world,[[site.west,siteCapY,site.north],[site.east,siteCapY,site.north]],siteCapR,mats.trim,160);
+    addTubeLine(world,[[site.east,siteCapY,site.south],[site.east,siteCapY,site.north]],siteCapR,mats.trim,128);
+    addTubeLine(world,[[site.west,siteCapY,site.south],[site.west,siteCapY,-5.38]],siteCapR,mats.trim,48);
+    addTubeLine(world,[[site.west,siteCapY,-1.98],[site.west,siteCapY,10.1]],siteCapR,mats.trim,64);
+    addTubeLine(world,[[site.west,siteCapY,13.5],[site.west,siteCapY,site.north]],siteCapR,mats.trim,48);
     function addCurvedPanel(parent,cx,cz,radius,startAngle,endAngle,yBottom,yTop,material,segments=72,opts={}) {
       const positions=[],uvs=[],indices=[];
       for(let i=0;i<=segments;i++){
@@ -601,7 +625,12 @@
     // 01 — VOICE REGISTRATION: a dark intake chamber with a suspended curved optical membrane.
     const R01={x:-13.0,z:11.8};
     addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.1,13.5],east:[10.1,13.5]});
-    addCorridor([[-19.2,11.8],[-17.1,11.8]],3.4,false);
+    // Silver wall caps trace the exact door openings on the rectangular intake room.
+    [[[-17.1,4.28,16.0],[-8.9,4.28,16.0]],[[-17.1,4.28,7.6],[-8.9,4.28,7.6]],
+     [[-17.1,4.28,7.6],[-17.1,4.28,10.1]],[[-17.1,4.28,13.5],[-17.1,4.28,16.0]],
+     [[-8.9,4.28,7.6],[-8.9,4.28,10.1]],[[-8.9,4.28,13.5],[-8.9,4.28,16.0]]]
+      .forEach(p=>addTubeLine(world,p,.045,mats.trim,48));
+    addCorridor([[-20.5,11.8],[-17.1,11.8]],3.4,false);
     // Concrete wall joints: deep shadow reveals, not decorative bars.
     for(let x=-16.65;x<-9.25;x+=1.62){
       addBox(world,.018,4.02,.022,mats.featureDark,x,2.08,7.735,{castShadow:false});
@@ -675,6 +704,19 @@
     const micCore=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,.025,40),mats.glowRed);
     micCore.position.set(-15.35,1.085,11.8);world.add(micCore);
     const intakeLight=new THREE.PointLight(0xc9d8df,.72,4.5,2);intakeLight.position.set(-15.35,1.7,11.8);world.add(intakeLight);
+    // Built-in waiting ledges, two compact service terminals and four corner datum blocks.
+    addChamferedBox(world,4.7,.28,.62,mats.featureDark,-13.0,.14,14.95,.07,{castShadow:true});
+    addChamferedBox(world,4.25,.18,.46,mats.black,-13.0,.36,14.95,.05,{castShadow:true});
+    addChamferedBox(world,4.7,.28,.62,mats.featureDark,-13.0,.14,8.62,.07,{castShadow:true});
+    addChamferedBox(world,4.25,.18,.46,mats.black,-13.0,.36,8.62,.05,{castShadow:true});
+    [-15.35,-10.55].forEach((x,i)=>{
+      const z=i===0?13.15:10.45;
+      addChamferedBox(world,1.12,.34,.56,mats.featureDark,x,.17,z,.06,{castShadow:true});
+      addChamferedBox(world,.30,.045,.30,mats.trim,x,.37,z,.035,{castShadow:false});
+      addBox(world,.12,.018,.12,mats.glowWhite,x,.405,z,{castShadow:false});
+    });
+    [[-16.35,8.35],[-9.65,8.35],[-16.35,15.25],[-9.65,15.25]].forEach(([x,z])=>
+      addChamferedBox(world,.34,.22,.34,mats.black,x,.11,z,.05,{castShadow:false}));
     addLabel('01 / 认知登记站','VOICE REGISTRATION · RAW INPUT',-13.0,3.78,14.8,.86);
 
     // 02 — UNFORMED ZONE: tall circular chamber, sunken concentric listening well and suspended particle voice cloud.
@@ -682,7 +724,7 @@
     // The outer walking ring remains at datum 0; the central listening well descends in five shallow steps.
     const pitBase=new THREE.Mesh(new THREE.CylinderGeometry(5.93,5.93,.16,112),mats.pit);
     pitBase.position.set(R02.x,-1.10,R02.z);pitBase.receiveShadow=true;world.add(pitBase);
-    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.26},{center:-Math.PI/2,half:.27}],mats.wallDark);
+    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.25},{center:-.90,half:.25}],mats.wallDark);
 
     const stepBands=[
       {inner:5.02,outer:5.92,y:-.12,r:5.02},
@@ -851,6 +893,11 @@
     // 03 — CONVERGENCE ZONE: suspended metal rods form a decaying waveform, cut by the 65% red datum.
     const R03={x:11.25,z:-9.48};
     addRectRoom(3.72,18.8,-13.48,-5.04,{north:[12.9,16.3],west:[-10.8,-7.4]});
+    [[ [3.72,4.28,-5.04],[12.9,4.28,-5.04] ],[[16.3,4.28,-5.04],[18.8,4.28,-5.04]],
+     [[3.72,4.28,-13.48],[18.8,4.28,-13.48]],
+     [[3.72,4.28,-13.48],[3.72,4.28,-10.8]],[[3.72,4.28,-7.4],[3.72,4.28,-5.04]],
+     [[18.8,4.28,-13.48],[18.8,4.28,-5.04]]]
+      .forEach(p=>addTubeLine(world,p,.045,mats.trim,64));
     // Architectural wall cassettes: large dark mineral panels separated by recessed hairline joints.
     for(let x=4.2;x<18.3;x+=2.12){
       addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-13.34,{castShadow:false});
@@ -863,13 +910,13 @@
     addBox(world,13.2,.055,.82,slotLight,11.25,4.16,-9.48,{castShadow:false});
     for(let x=5.0;x<18.0;x+=1.65)addBox(world,.045,.09,.9,mats.featureDark,x,4.14,-9.48,{castShadow:false});
     // Two suspended, interleaved rows of precision steel fins form a decaying physical waveform.
-    const rodCount=208,rows=2,rodGeometry=new THREE.CylinderGeometry(.018,.026,1,8);
+    const rodCount=144,rows=2,rodGeometry=new THREE.CylinderGeometry(.018,.026,1,8);
     const rodField=new THREE.InstancedMesh(rodGeometry,mats.trim,rodCount*rows);
     rodField.castShadow=true;rodField.receiveShadow=true;
     const dummy=new THREE.Object3D();
     for(let row=0;row<rows;row++){
       for(let i=0;i<rodCount;i++){
-        const t=i/(rodCount-1),x=4.48+t*13.55,wave=Math.abs(Math.sin(t*Math.PI*4.1+.2+row*.22));
+        const t=i/(rodCount-1),x=7.05+t*8.4,wave=Math.abs(Math.sin(t*Math.PI*4.1+.2+row*.22));
         const envelope=.20+.80*Math.exp(-1.38*t),length=Math.min(3.82,.18+3.55*envelope*(.12+.88*wave));
         const z=-9.48+(row===0?-.58:.58);
         dummy.position.set(x,4.02-length/2,z);dummy.scale.set(1,length,1);
@@ -878,6 +925,18 @@
       }
     }
     world.add(rodField);
+    // Three recessed suspension sockets and fine steel hangers align with the plan's three anchor points.
+    [7.55,11.25,14.95].forEach(x=>{
+      addChamferedBox(world,.42,.12,.34,mats.featureDark,x,4.02,-8.42,.055,{castShadow:false});
+      addTubeLine(world,[[x,3.94,-8.42],[x,2.72,-8.95]],.022,mats.trim,18);
+      addChamferedBox(world,.24,.10,.24,mats.black,x,2.68,-8.95,.035,{castShadow:false});
+      addBox(world,.075,.018,.075,mats.glowWhite,x,2.735,-8.95,{castShadow:false});
+    });
+    // Four low equipment plinths are recessed against the south wall.
+    [6.1,9.0,11.9,14.8].forEach(x=>{
+      addChamferedBox(world,2.15,.24,.62,mats.featureDark,x,.12,-12.55,.055,{castShadow:false});
+      addBox(world,1.92,.025,.045,mats.trim,x,.255,-12.55,{castShadow:false});
+    });
     for(let i=0;i<rodCount;i+=6){
       const t=i/(rodCount-1),x=4.48+t*13.55,wave=Math.abs(Math.sin(t*Math.PI*4.1+.2));
       const length=Math.min(3.82,.18+3.55*(.20+.80*Math.exp(-1.38*t))*(.12+.88*wave));
@@ -897,7 +956,7 @@
     const exitFloorMat=new THREE.MeshStandardMaterial({color:0x777f83,...floorMaps,roughness:.34,metalness:.16,bumpScale:.018,envMapIntensity:.82});
     const exitRimMat=new THREE.MeshStandardMaterial({color:0xd5dde0,...detailMaps,roughness:.25,metalness:.74,bumpScale:.008,emissive:0x252e33,emissiveIntensity:.08,envMapIntensity:1.12});
     // The 03→04 passage enters the circular hall through its south-east portal; the west portal remains the final OUT.
-    const exitOpenings=[{center:Math.PI,half:.24},{center:-.586,half:.24}];
+    const exitOpenings=[{center:Math.PI,half:.18},{center:-.586,half:.18}];
     addCircleFloor(R04.x,R04.z,R04.r,exitFloorMat);
     addArcWall(R04.x,R04.z,R04.r,-Math.PI,Math.PI,exitOpenings,exitWallMat);
     addArcBand(R04.x,R04.z,9.55,.28,.12,exitRimMat,112,exitOpenings);
@@ -949,7 +1008,9 @@
     // The west-side opening of 02 receives the first passage; its south-east opening feeds 03.
     // 03's west opening feeds the large circular 04 hall, whose west opening is the final OUT.
     addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],3.4,true);
-    const soundPassage=addCorridor([[8.6,2.04],[8.65,.75],[9.8,-.25],[12.2,-1.2],[14.1,-2.55],[14.6,-5.04]],3.4,true);
+    const soundExitAngle=-.90;
+    const soundExitPoint=[R02.x+R02.r*Math.cos(soundExitAngle),R02.z+R02.r*Math.sin(soundExitAngle)];
+    const soundPassage=addCorridor([soundExitPoint,[14.1,2.8],[16.4,1.55],[18.35,-.15],[19.05,-2.35],[17.9,-4.35],[14.6,-5.04]],3.4,true);
     const soundCurve=new THREE.CatmullRomCurve3(soundPassage.map(p=>new THREE.Vector3(p.x,0,p.z)),false,'catmullrom',.22);
     // Curved voice archive wall: staggered transparent specimen plates with a real waveform texture.
     for(let i=0;i<soundPassage.length-10;i+=15){
@@ -989,7 +1050,7 @@
     const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
     animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
     const responsibilityPassage=addCorridor([[3.72,-9.1],[2.55,-9.1],[1.25,-9.1],[.12,-9.1]],3.4,true);
-    addCorridor([[-17.8,-3.68],[-19.5,-3.68]],3.4,false);
+    addCorridor([[-17.8,-3.68],[-20.5,-3.68]],3.4,false);
     // The 03→04 threshold is a straight bridge aligned with the south-east portal of hall 04.
     addChamferedBox(world,3.48,.12,3.08,mats.featureDark,1.92,.08,-9.1,.055,{castShadow:false});
     addTubeLine(world,[[3.58,.16,-10.62],[.22,.16,-10.62]],.018,mats.trim,64);
@@ -1217,7 +1278,7 @@
     document.getElementById('resetBtn').addEventListener('click',resetView);
     document.getElementById('roofBtn').addEventListener('click',()=>{roofOn=!roofOn;ceilingGroup.visible=roofOn;document.getElementById('roofBtn').classList.toggle('active',roofOn);showToast(roofOn?'顶板已显示':'顶板已隐藏');});
     document.getElementById('topBtn').addEventListener('click',()=>{
-      if(!topView){previousPose={position:camera.position.clone(),yaw,pitch};topView=true;camera.rotation.order='YXZ';camera.position.set(.0,44,1.2);camera.lookAt(0,0,1.2);document.getElementById('topBtn').classList.add('active');showToast('鸟瞰视图　/　检查整体布局与动线');}
+      if(!topView){previousPose={position:camera.position.clone(),yaw,pitch};topView=true;camera.rotation.order='YXZ';camera.position.set(-.15,44,.75);camera.lookAt(-.15,0,.75);document.getElementById('topBtn').classList.add('active');showToast('鸟瞰视图　/　检查整体布局与动线');}
       else{topView=false;document.getElementById('topBtn').classList.remove('active');if(previousPose){camera.position.copy(previousPose.position);yaw=previousPose.yaw;pitch=previousPose.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');}else resetView();}
     });
 
