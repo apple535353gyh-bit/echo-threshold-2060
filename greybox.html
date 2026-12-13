@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0a0c0e" />
+  <title>ET-2060 // 空间灰模漫游</title>
+  <style>
+    :root{--bg:#090b0d;--panel:rgba(13,16,18,.88);--line:rgba(210,218,222,.22);--muted:#8e979d;--text:#e7eaec;--red:#b51f2b;--silver:#c4cbd0}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Arial,"Microsoft YaHei",sans-serif}
+    #scene{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}
+    .grain{position:fixed;inset:0;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E")}
+    .topbar{position:fixed;z-index:5;left:22px;right:22px;top:17px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 13px;border-bottom:1px solid var(--line);pointer-events:none;text-shadow:0 1px 8px #000}
+    .brand{font-size:12px;letter-spacing:.2em;color:#dce1e4;white-space:nowrap}.brand b{color:#fff;font-weight:600}.topmeta{font-size:10px;letter-spacing:.18em;color:var(--muted);text-align:center}.live{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.16em;color:#b8c0c4;white-space:nowrap}.live i{width:6px;height:6px;border-radius:50%;background:#b51f2b;box-shadow:0 0 10px #b51f2b}
+    .panel{position:fixed;z-index:4;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 14px 50px rgba(0,0,0,.24)}
+    .left{left:22px;top:78px;width:248px;padding:17px 16px 14px}.eyebrow{font-size:9px;letter-spacing:.2em;color:#929ba1}.current{margin:9px 0 3px;font-size:18px;font-weight:500;letter-spacing:.04em}.current-en{font-size:10px;letter-spacing:.15em;color:#9aa3a8}.rule{height:1px;background:var(--line);margin:14px 0}
+    .room-list{display:grid;gap:5px}.room-btn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;background:transparent;color:#aab2b7;padding:9px 8px;cursor:pointer;font:inherit;transition:.18s}.room-btn:hover,.room-btn.active{background:rgba(255,255,255,.055);border-color:rgba(210,218,222,.2);color:#fff}.room-btn .num{font:11px/1 monospace;color:#d1d7db;letter-spacing:.08em}.room-btn .name{font-size:11px;line-height:1.4}.room-btn .name small{display:block;color:#7f898f;font-size:9px;letter-spacing:.1em;margin-top:2px}
+    .right{right:22px;top:78px;width:270px;padding:15px}.map-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.map-head strong{font-size:10px;letter-spacing:.18em;font-weight:500}.map-head span{font-size:9px;color:var(--muted);letter-spacing:.12em}.map-wrap{width:100%;aspect-ratio:1.27;background:rgba(255,255,255,.025);border:1px solid rgba(210,218,222,.13);padding:5px}.map-wrap svg{width:100%;height:100%;display:block}.map-note{font-size:9px;line-height:1.6;color:#818b91;margin-top:9px}.map-dot{filter:drop-shadow(0 0 5px #d42c39)}
+    .tools{position:fixed;z-index:5;right:22px;bottom:22px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:430px}.tool-btn{border:1px solid rgba(220,228,232,.25);background:rgba(10,12,14,.82);color:#dce1e4;padding:10px 13px;font-size:10px;letter-spacing:.12em;cursor:pointer;backdrop-filter:blur(12px)}.tool-btn:hover,.tool-btn.active{border-color:#b51f2b;background:rgba(50,15,19,.9)}
+    .bottom-left{position:fixed;z-index:4;left:22px;bottom:22px;display:flex;gap:18px;align-items:flex-end;pointer-events:none}.controls{font-size:9px;line-height:1.8;color:#929ca2;letter-spacing:.06em;text-shadow:0 1px 5px #000}.key{display:inline-block;min-width:19px;text-align:center;border:1px solid rgba(220,228,232,.3);padding:0 4px;margin:0 2px;color:#d5dbdf;font:9px/17px monospace}.status{font-size:9px;letter-spacing:.15em;color:#aab2b7;border-left:1px solid var(--line);padding-left:15px;text-shadow:0 1px 5px #000}.status b{display:block;color:#e4e8ea;font:17px/1.3 monospace;letter-spacing:.08em}
+    .entry{position:fixed;z-index:8;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 48%,rgba(20,24,27,.45),rgba(3,5,6,.86));transition:opacity .4s,visibility .4s}.entry.hidden{opacity:0;visibility:hidden;pointer-events:none}.entry-card{width:min(480px,calc(100% - 36px));padding:30px 32px 26px;border:1px solid rgba(220,228,232,.24);background:rgba(10,13,15,.91);text-align:center;box-shadow:0 20px 80px rgba(0,0,0,.5)}.entry-kicker{font:10px monospace;letter-spacing:.28em;color:#aab3b8}.entry h1{font-size:26px;letter-spacing:.14em;font-weight:400;margin:17px 0 8px}.entry p{font-size:11px;line-height:1.9;color:#9ba5ab;margin:0 auto 20px;max-width:350px}.enter-btn{display:inline-block;background:#a91e2a;color:#fff;border:0;padding:13px 26px;font-size:11px;letter-spacing:.2em;cursor:pointer}.enter-btn:hover{background:#c32a37}.entry-foot{font-size:9px;color:#727d83;letter-spacing:.12em;margin-top:17px}
+    .toast{position:fixed;z-index:7;left:50%;top:76px;transform:translateX(-50%);padding:9px 14px;background:rgba(12,15,17,.9);border:1px solid var(--line);font-size:10px;letter-spacing:.1em;color:#dce1e4;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}
+    .footer-note{position:fixed;z-index:4;left:50%;bottom:27px;transform:translateX(-50%);font:9px monospace;letter-spacing:.16em;color:rgba(190,198,203,.45);white-space:nowrap;pointer-events:none}
+    @media(max-width:760px){.topbar{left:12px;right:12px;top:12px}.topmeta{display:none}.left{left:12px;top:66px;width:194px;padding:12px}.right{right:12px;top:auto;bottom:92px;width:194px;padding:10px}.room-btn{padding:7px 5px}.room-btn .name{font-size:10px}.map-note{font-size:8px}.tools{right:12px;bottom:12px;max-width:calc(100% - 24px)}.tool-btn{padding:9px 10px;font-size:9px}.bottom-left{left:12px;bottom:16px}.controls{display:none}.footer-note{display:none}.current{font-size:15px}}
+    @media(max-width:430px){.left{width:166px}.right{width:166px}.room-btn .name small{font-size:8px}.map-head strong{font-size:9px}.map-head span{font-size:8px}.live{font-size:8px}.brand{font-size:10px}.status{display:none}}
+  </style>
+</head>
+<body>
+  <canvas id="scene" tabindex="0" aria-label="ET-2060 虚拟展厅三维灰模"></canvas>
+  <div class="grain"></div>
+  <header class="topbar">
+    <div class="brand"><b>ET-2060</b>　/　ECHO THRESHOLD</div>
+    <div class="topmeta">SPATIAL STUDY　·　ARCHITECTURAL GREYBOX 01</div>
+    <div class="live"><i></i> GEOMETRY PASS</div>
+  </header>
+
+  <aside class="panel left">
+    <div class="eyebrow">EXHIBITION / CHAMBERS</div>
+    <div class="current" id="currentName">认知登记站</div>
+    <div class="current-en" id="currentEn">01 / VOICE REGISTRATION</div>
+    <div class="rule"></div>
+    <nav class="room-list" aria-label="展厅定位">
+      <button class="room-btn active" data-room="0"><span class="num">01</span><span class="name">认知登记站<small>VOICE REGISTRATION</small></span></button>
+      <button class="room-btn" data-room="1"><span class="num">02</span><span class="name">未成形区<small>UNFORMED ZONE</small></span></button>
+      <button class="room-btn" data-room="2"><span class="num">03</span><span class="name">判断收敛场<small>CONVERGENCE ZONE</small></span></button>
+      <button class="room-btn" data-room="3"><span class="num">04</span><span class="name">认知许可出口<small>PERMIT EXIT</small></span></button>
+    </nav>
+    <div class="rule"></div>
+    <div class="eyebrow">MODEL STATUS</div>
+    <div style="font-size:10px;color:#b8c0c5;line-height:1.8;margin-top:7px">建筑轮廓 / 连廊 / 基础体块<br><span style="color:#7d878d">装置细节与交互暂未进入本轮</span></div>
+  </aside>
+
+  <aside class="panel right">
+    <div class="map-head"><strong>GROUND FLOOR / PLAN</strong><span>01—04</span></div>
+    <div class="map-wrap">
+      <svg id="miniMap" viewBox="330 45 1010 780" role="img" aria-label="展厅平面动线示意图">
+        <g fill="none" stroke="#737d83" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M360 175 L397 175"/><path d="M600 176 C655 176 676 205 720 225 S800 238 866 238"/>
+          <path d="M1015 414 C1018 450 1055 466 1110 490 S1188 526 1190 596"/>
+          <path d="M918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562"/>
+          <path d="M397 562 L360 562"/>
+        </g>
+        <g fill="none" stroke="#aeb7bc" stroke-width="7">
+          <rect x="397" y="70" width="205" height="210"/>
+          <circle cx="1040" cy="244" r="175"/>
+          <rect x="918" y="596" width="377" height="211"/>
+          <circle cx="625" cy="562" r="245"/>
+        </g>
+        <g fill="none" stroke="#626c72" stroke-width="2" opacity=".8">
+          <circle cx="1040" cy="244" r="135"/><circle cx="1040" cy="244" r="103"/><circle cx="1040" cy="244" r="70"/>
+          <ellipse cx="625" cy="562" rx="95" ry="160" stroke-dasharray="8 8"/>
+        </g>
+        <path d="M360 175 L397 175 L600 176 C655 176 676 205 720 225 S800 238 866 238 C925 238 1000 238 1000 278 C1000 310 960 315 970 350 C980 385 1015 414 1018 450 C1055 466 1110 490 1188 526 L1190 596 L1190 698 L918 698 L870 698 C830 698 820 675 805 645 S800 590 825 562 C780 562 735 562 625 562 C585 562 535 562 500 562 L360 562" fill="none" stroke="#b51f2b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#d4dade" font-family="Arial,sans-serif" font-size="25" text-anchor="middle"><text x="500" y="185">01</text><text x="1040" y="255">02</text><text x="1105" y="710">03</text><text x="625" y="580">04</text></g>
+        <circle id="mapDot" class="map-dot" cx="380" cy="175" r="12" fill="#e64a55" stroke="#fff" stroke-width="4"/>
+      </svg>
+    </div>
+    <div class="map-note">红线：观众动线　/　灰线：建筑边界<br>按已确认的 01 → 02 → 03 → 04 顺序布置；N.T.S. 概念平面，非施工尺寸。</div>
+  </aside>
+
+  <div class="bottom-left">
+    <div class="controls"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> 移动　　按住鼠标拖动：环视<br><span class="key">SHIFT</span> 加速　　<span class="key">T</span> 鸟瞰　<span class="key">C</span> 顶板</div>
+    <div class="status"><span>POSITION / CHAMBER</span><b id="roomCode">01 / 04</b></div>
+  </div>
+  <div class="footer-note">CONCEPTUAL SCALE · NOT FOR CONSTRUCTION</div>
+  <div class="tools">
+    <button class="tool-btn" id="topBtn">鸟瞰视图</button>
+    <button class="tool-btn" id="roofBtn">显示顶板</button>
+    <button class="tool-btn" id="resetBtn">重置视角</button>
+  </div>
+
+  <div class="entry" id="entry">
+    <div class="entry-card">
+      <div class="entry-kicker">ECHO THRESHOLD / ET-2060</div>
+      <h1>空间灰模漫游</h1>
+      <p>按已确认的四厅平面动线进入空间。快速定位将落在各厅入口内侧，便于检查视线、装置位置与通行关系。当前仍为建筑灰模，非施工尺寸。</p>
+      <button class="enter-btn" id="enterBtn">进入空间　/　ENTER</button>
+      <div class="entry-foot">WASD MOVE　·　DRAG TO LOOK　·　T TOP VIEW　·　C CEILING</div>
+    </div>
+  </div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from './vendor/three.module.js';
+
+    const canvas = document.getElementById('scene');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090c0e);
+    scene.fog = new THREE.Fog(0x090c0e, 32, 78);
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.rotation.order = 'YXZ';
+
+    const hemi = new THREE.HemisphereLight(0xdce3e8, 0x252a2d, 1.05);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0xe7edf0, 1.25);
+    keyLight.position.set(-12, 22, 18); keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -35; keyLight.shadow.camera.right = 35;
+    keyLight.shadow.camera.top = 35; keyLight.shadow.camera.bottom = -35;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x89939a, 0.42);
+    fillLight.position.set(18, 10, -18); scene.add(fillLight);
+
+    const mats = {
+      floor: new THREE.MeshStandardMaterial({ color: 0x252a2d, roughness: .88, metalness: .12 }),
+      floorAlt: new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: .84, metalness: .1 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0x626a6f, roughness: .92, metalness: .04 }),
+      wallDark: new THREE.MeshStandardMaterial({ color: 0x42494e, roughness: .9, metalness: .08 }),
+      trim: new THREE.MeshStandardMaterial({ color: 0x929ba0, roughness: .55, metalness: .35 }),
+      feature: new THREE.MeshStandardMaterial({ color: 0x777f84, roughness: .68, metalness: .24 }),
+      featureDark: new THREE.MeshStandardMaterial({ color: 0x353b3f, roughness: .58, metalness: .28 }),
+      red: new THREE.MeshStandardMaterial({ color: 0x9e202b, roughness: .5, metalness: .22 }),
+      ceiling: new THREE.MeshStandardMaterial({ color: 0x555d62, roughness: .92, side: THREE.DoubleSide, transparent: true, opacity: .76 })
+    };
+    const world = new THREE.Group(); scene.add(world);
+    const ceilingGroup = new THREE.Group(); scene.add(ceilingGroup);
+    const collisionMeshes = [];
+    const wallHeight = 4.25;
+    const wallThickness = .24;
+
+    function addBox(parent, w, h, d, material, x, y, z, opts={}) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+      mesh.position.set(x,y,z); mesh.castShadow = opts.castShadow !== false; mesh.receiveShadow = true;
+      if (opts.rotationY) mesh.rotation.y = opts.rotationY;
+      parent.add(mesh);
+      if (opts.collision) collisionMeshes.push(mesh);
+      return mesh;
+    }
+    function addWall(x1,z1,x2,z2,material=mats.wall) {
+      const dx=x2-x1, dz=z2-z1, len=Math.hypot(dx,dz);
+      const mesh=addBox(world,len,wallHeight,wallThickness,material,(x1+x2)/2,wallHeight/2,(z1+z2)/2,{collision:true});
+      mesh.rotation.y=-Math.atan2(dz,dx);
+      return mesh;
+    }
+    function addFloorRect(x,z,w,d,material=mats.floor) {
+      const mesh=addBox(world,w,.12,d,material,x,.0,z,{castShadow:false});
+      return mesh;
+    }
+    function addCircleFloor(x,z,r,material=mats.floor) {
+      const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.12,80),material);
+      mesh.position.set(x,-.06,z); mesh.receiveShadow=true; world.add(mesh); return mesh;
+    }
+    function addRing(x,z,r,t=.055,material=mats.trim,y=.035) {
+      const mesh=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,100),material);
+      mesh.rotation.x=-Math.PI/2; mesh.position.set(x,y,z); world.add(mesh); return mesh;
+    }
+    function addArcWall(cx,cz,r,start,end,skipAngles,material=mats.wall) {
+      const step=Math.PI/54;
+      const count=Math.ceil((end-start)/step);
+      for(let i=0;i<count;i++){
+        const a1=start+(end-start)*i/count, a2=start+(end-start)*(i+1)/count, mid=(a1+a2)/2;
+        const skip=(skipAngles||[]).some(s=>{
+          let d=Math.atan2(Math.sin(mid-s.center),Math.cos(mid-s.center));
+          return Math.abs(d)<s.half;
+        });
+        if(skip) continue;
+        addWall(cx+r*Math.cos(a1),cz+r*Math.sin(a1),cx+r*Math.cos(a2),cz+r*Math.sin(a2),material);
+      }
+    }
+    function addRectRoom(xMin,xMax,zMin,zMax,openings={}) {
+      addFloorRect((xMin+xMax)/2,(zMin+zMax)/2,xMax-xMin,zMax-zMin);
+      // North and south walls, with optional openings measured along X.
+      for(const [z,key] of [[zMax,'north'],[zMin,'south']]){
+        const op=openings[key];
+        if(!op) addWall(xMin,z,xMax,z);
+        else { addWall(xMin,z,op[0],z); addWall(op[1],z,xMax,z); }
+      }
+      // West and east walls, with optional openings measured along Z.
+      for(const [x,key] of [[xMin,'west'],[xMax,'east']]){
+        const op=openings[key];
+        if(!op) addWall(x,zMin,x,zMax);
+        else { addWall(x,zMin,x,op[0]); addWall(x,op[1],x,zMax); }
+      }
+    }
+    function addCorridor(points,width=2.45,withGuide=true) {
+      const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.22);
+      const samples=curve.getPoints(Math.max(28,points.length*12));
+      const left=[],right=[];
+      for(let i=0;i<samples.length;i++){
+        const tangent=(i===0?samples[1].clone().sub(samples[0]):i===samples.length-1?samples[i].clone().sub(samples[i-1]):samples[i+1].clone().sub(samples[i-1])).normalize();
+        const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+        left.push(samples[i].clone().addScaledVector(normal,width/2));
+        right.push(samples[i].clone().addScaledVector(normal,-width/2));
+      }
+      const shape=new THREE.Shape();
+      shape.moveTo(left[0].x,-left[0].z);
+      for(let i=1;i<left.length;i++) shape.lineTo(left[i].x,-left[i].z);
+      for(let i=right.length-1;i>=0;i--) shape.lineTo(right[i].x,-right[i].z);
+      shape.closePath();
+      const geom=new THREE.ShapeGeometry(shape,1); geom.rotateX(-Math.PI/2);
+      const floor=new THREE.Mesh(geom,mats.floorAlt); floor.position.y=.015; floor.receiveShadow=true; world.add(floor);
+      for(let i=0;i<left.length-1;i++){
+        addWall(left[i].x,left[i].z,left[i+1].x,left[i+1].z,mats.wallDark);
+        addWall(right[i].x,right[i].z,right[i+1].x,right[i+1].z,mats.wallDark);
+      }
+      if(withGuide){
+        const guidePts=samples.map(p=>new THREE.Vector3(p.x,.085,p.z));
+        const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(guidePts),new THREE.LineBasicMaterial({color:0x8f202a,transparent:true,opacity:.92}));
+        world.add(line);
+      }
+      return samples;
+    }
+    function addLabel(text,sub,x,y,z,scale=1) {
+      const c=document.createElement('canvas'); c.width=1024;c.height=256;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='rgba(12,15,17,.72)';ctx.fillRect(0,0,c.width,c.height);
+      ctx.strokeStyle='rgba(210,220,225,.42)';ctx.lineWidth=3;ctx.strokeRect(4,4,c.width-8,c.height-8);
+      ctx.fillStyle='#edf0f2';ctx.font='600 62px "Microsoft YaHei",Arial,sans-serif';ctx.fillText(text,52,112);
+      ctx.fillStyle='#a7b0b5';ctx.font='28px Arial,sans-serif';ctx.fillText(sub,54,170);
+      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+      sprite.position.set(x,y,z);sprite.scale.set(4.6*scale,1.15*scale,1);world.add(sprite);return sprite;
+    }
+    function addEllipseTube(cx,cz,rx,rz,y,radius,material) {
+      const pts=[];for(let i=0;i<=100;i++){const a=i/100*Math.PI*2;pts.push(new THREE.Vector3(cx+rx*Math.cos(a),y,cz+rz*Math.sin(a)));}
+      const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');
+      const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,160,radius,8,true),material);world.add(mesh);return mesh;
+    }
+
+    // Normalized coordinates follow the supplied four-room N.T.S. concept plan, not construction dimensions.
+    // Room locator viewpoints are deliberately placed just inside each room's entrance,
+    // not at the room centroid, so the camera never starts inside the central exhibit placeholder.
+    // 01 — rectangular registration room.
+    const R01={x:-13.0,z:11.8};
+    addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.45,13.15],east:[10.45,13.15]});
+    // Entry threshold outside room 01.
+    addCorridor([[-19.2,11.8],[-17.1,11.8]],2.7,false);
+    addBox(world,5.4,.16,.18,mats.featureDark,R01.x,2.65,15.68);
+    addBox(world,5.0,1.9,.14,mats.feature,R01.x,2.58,15.52);
+    addBox(world,1.8,.86,1.15,mats.featureDark,R01.x,0.48,10.55);
+    addBox(world,1.95,.09,1.28,mats.trim,R01.x,.94,10.55);
+    addLabel('01 / 认知登记站','VOICE REGISTRATION',R01.x,3.65,11.8,.95);
+
+    // 02 — circular chamber with concentric floor bands and a central placeholder volume.
+    const R02={x:8.6,z:9.04,r:7.0};
+    addCircleFloor(R02.x,R02.z,R02.r);
+    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.22},{center:-Math.PI/2,half:.24}],mats.wall);
+    [2.05,3.05,4.05,5.05,6.0].forEach((r,i)=>addRing(R02.x,R02.z,r,.045,i%2?mats.featureDark:mats.trim,.035));
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.35,.38,32),mats.featureDark);core.position.set(R02.x,.2,R02.z);world.add(core);
+    const sphere=new THREE.Mesh(new THREE.IcosahedronGeometry(1.18,2),new THREE.MeshStandardMaterial({color:0x9aa3a8,roughness:.55,metalness:.22,wireframe:true}));sphere.position.set(R02.x,2.0,R02.z);world.add(sphere);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(1.45,.035,8,80),mats.trim);halo.position.set(R02.x,3.35,R02.z);world.add(halo);
+    addLabel('02 / 未成形区','UNFORMED ZONE',R02.x,3.8,R02.z-4.4,1.0);
+
+    // 03 — rectangular convergence room and a long central placeholder assembly.
+    const R03={x:11.25,z:-9.48};
+    addRectRoom(3.72,18.8,-13.48,-5.04,{north:[13.35,15.9],west:[-10.32,-7.87]});
+    addBox(world,8.8,.42,2.85,mats.featureDark,11.3,.28,-9.55);
+    addBox(world,8.55,.12,2.62,mats.feature,11.3,.55,-9.55);
+    for(let i=0;i<4;i++){
+      const x=8.25+i*2.0;
+      addBox(world,.08,2.55,.08,i===3?mats.red:mats.trim,x,2.05,-9.55);
+      addBox(world,.08,.08,.8,mats.featureDark,x,3.36,-9.55);
+    }
+    // A visible discontinuity in the fourth responsibility line (placeholder geometry only).
+    addBox(world,.12,.55,.12,mats.red,14.25,1.65,-9.55);
+    addLabel('03 / 判断收敛场','CONVERGENCE ZONE',R03.x,3.55,-6.0,1.0);
+
+    // 04 — large circular permit chamber with an elliptical signature zone.
+    const R04={x:-8.0,z:-3.68,r:9.8};
+    addCircleFloor(R04.x,R04.z,R04.r);
+    addArcWall(R04.x,R04.z,R04.r,-Math.PI,Math.PI,[{center:0,half:.2},{center:Math.PI,half:.2}],mats.wall);
+    addEllipseTube(R04.x,R04.z,4.0,6.65,.09,.035,mats.trim);
+    addBox(world,1.05,1.05,.82,mats.featureDark,R04.x,.53,R04.z);
+    addBox(world,1.1,.08,.88,mats.trim,R04.x,1.08,R04.z);
+    addLabel('04 / 认知许可出口','PERMIT EXIT',R04.x,3.8,R04.z-5.3,1.0);
+
+    // Three connecting passages preserve the order and relative placement of the supplied plan: 01 → 02 → 03 → 04.
+    // The west-side opening of 02 receives the first passage; its south-east opening feeds 03.
+    // 03's west opening feeds the large circular 04 hall, whose west opening is the final OUT.
+    addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],2.45,true);
+    const soundPassage=addCorridor([[8.6,2.04],[8.65,.75],[9.8,-.25],[12.2,-1.2],[14.1,-2.55],[14.6,-5.04]],2.45,true);
+    addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35],[1.8,-3.68]],2.45,true);
+    addCorridor([[-17.8,-3.68],[-19.5,-3.68]],2.65,false);
+
+    // Sound-wave corridor placeholder: repeated vertical fins following the outer bend.
+    for(let i=5;i<soundPassage.length-5;i+=2){
+      const p=soundPassage[i];
+      const t=i/soundPassage.length;
+      const h=1.1+Math.abs(Math.sin(t*Math.PI*3.2))*1.45;
+      const fin=addBox(world,.075,h,.075,mats.featureDark,p.x+.92,h/2+.06,p.z,{castShadow:true});
+      fin.rotation.y=.12*Math.sin(t*Math.PI*2);
+    }
+
+    // Ceiling plates are intentionally separated so the visitor can inspect the plan from above.
+    const c01=addBox(ceilingGroup,8.2,.16,8.4,mats.ceiling,R01.x,4.35,R01.z,{castShadow:false});
+    const c03=addBox(ceilingGroup,15.08,.16,8.44,mats.ceiling,R03.x,4.35,R03.z,{castShadow:false});
+    const c02=new THREE.Mesh(new THREE.RingGeometry(3.0,7.0,80),mats.ceiling);c02.rotation.x=Math.PI/2;c02.position.set(R02.x,4.32,R02.z);ceilingGroup.add(c02);
+    const skylightPts=[];for(let i=0;i<=100;i++){const a=i/100*Math.PI*2;skylightPts.push(new THREE.Vector3(R04.x+6.4*Math.cos(a),4.32,R04.z+8.0*Math.sin(a)));}
+    const skylightCurve=new THREE.CatmullRomCurve3(skylightPts,true);
+    const skylight=new THREE.Mesh(new THREE.TubeGeometry(skylightCurve,160,.22,10,true),mats.trim);ceilingGroup.add(skylight);
+    const c04=new THREE.Mesh(new THREE.RingGeometry(6.0,9.8,90),mats.ceiling);c04.rotation.x=Math.PI/2;c04.scale.set(1,8.0/9.8,1);c04.position.set(R04.x,4.3,R04.z);ceilingGroup.add(c04);
+    ceilingGroup.visible=false;
+
+    // Low-profile entrance / exit markers.
+    addBox(world,.16,2.5,.16,mats.red,-19.35,1.25,10.45);
+    addBox(world,.16,2.5,.16,mats.red,-19.35,1.25,13.15);
+    addBox(world,.16,2.5,.16,mats.trim,-19.55,1.25,-5.0);
+    addBox(world,.16,2.5,.16,mats.trim,-19.55,1.25,-2.36);
+
+    const roomPos=[
+      {x:-18.6,z:11.8,yaw:-Math.PI/2,pitch:0,name:'认知登记站',en:'01 / VOICE REGISTRATION'},
+      {x:3.65,z:9.04,yaw:-Math.PI/2,pitch:0,name:'未成形区',en:'02 / UNFORMED ZONE'},
+      {x:14.55,z:-6.35,yaw:0.78,pitch:0,name:'判断收敛场',en:'03 / CONVERGENCE ZONE'},
+      {x:1.05,z:-3.68,yaw:Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
+    ];
+    let yaw=-Math.PI/2,pitch=0,topView=false,roofOn=false,previousPose=null;
+    let activeRoom=0;
+    const keys=new Set();
+    const raycaster=new THREE.Raycaster();
+    const clock=new THREE.Clock();
+    const toast=document.getElementById('toast');
+    let toastTimer=null;
+    function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1800);}
+    function setPose(x,z,newYaw,p=0){camera.position.set(x,1.68,z);yaw=newYaw;pitch=p;camera.rotation.set(pitch,yaw,0,'YXZ');}
+    setPose(roomPos[0].x,roomPos[0].z,roomPos[0].yaw);
+    function setActiveRoom(i){
+      if(i===activeRoom)return;activeRoom=i;
+      document.getElementById('currentName').textContent=roomPos[i].name;
+      document.getElementById('currentEn').textContent=roomPos[i].en;
+      document.getElementById('roomCode').textContent=String(i+1).padStart(2,'0')+' / 04';
+      document.querySelectorAll('.room-btn').forEach((b,n)=>b.classList.toggle('active',n===i));
+    }
+    function locateRoom(x,z){
+      if(x>-17.1&&x<-8.9&&z>7.6&&z<16)return 0;
+      if(Math.hypot(x-R02.x,z-R02.z)<R02.r)return 1;
+      if(x>3.72&&x<18.8&&z>-13.48&&z<-5.04)return 2;
+      if(Math.hypot(x-R04.x,z-R04.z)<R04.r)return 3;
+      return -1;
+    }
+    function updateMap(){
+      const px=camera.position.x/.04+825, py=470-camera.position.z/.04;
+      const dot=document.getElementById('mapDot');dot.setAttribute('cx',px.toFixed(1));dot.setAttribute('cy',py.toFixed(1));
+      const room=locateRoom(camera.position.x,camera.position.z);if(room>=0)setActiveRoom(room);
+    }
+    function tryMove(dx,dz){
+      const length=Math.hypot(dx,dz);if(length<1e-6)return;
+      const dir=new THREE.Vector3(dx/length,0,dz/length);
+      const origin=new THREE.Vector3(camera.position.x,1.0,camera.position.z);
+      raycaster.set(origin,dir);raycaster.far=length+.42;
+      const hits=raycaster.intersectObjects(collisionMeshes,false);
+      if(!hits.length){camera.position.x+=dx;camera.position.z+=dz;return;}
+      const allowed=Math.max(0,hits[0].distance-.42);
+      if(allowed>0){camera.position.x+=dir.x*Math.min(length,allowed);camera.position.z+=dir.z*Math.min(length,allowed);}
+    }
+    function animate(){
+      requestAnimationFrame(animate);
+      const dt=Math.min(clock.getDelta(),.04);
+      if(!topView&&document.getElementById('entry').classList.contains('hidden')){
+        let f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
+        let s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+        if(f||s){const mag=Math.hypot(f,s);f/=mag;s/=mag;const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?6.3:3.7)*dt;
+          const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+          tryMove((fx*f+rx*s)*speed,(fz*f+rz*s)*speed);
+        }
+      }
+      updateMap();renderer.render(scene,camera);
+    }
+    animate();
+
+    const entryOverlay=document.getElementById('entry');
+    document.getElementById('enterBtn').addEventListener('click',()=>{
+      entryOverlay.classList.add('hidden');
+      canvas.focus({preventScroll:true});
+      showToast('已进入空间　/　WASD 或方向键移动　/　按住鼠标拖动环视');
+    });
+
+    // Drag-to-look replaces Pointer Lock: the cursor and all interface buttons remain usable.
+    let lookPointerId=null,lastLookX=0,lastLookY=0;
+    canvas.addEventListener('pointerdown',e=>{
+      if(topView||!entryOverlay.classList.contains('hidden'))return;
+      lookPointerId=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;
+      canvas.setPointerCapture?.(e.pointerId);
+      canvas.style.cursor='grabbing';
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(lookPointerId!==e.pointerId||topView)return;
+      const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;
+      lastLookX=e.clientX;lastLookY=e.clientY;
+      yaw-=dx*.0032;
+      pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.0032));
+      camera.rotation.set(pitch,yaw,0,'YXZ');
+    });
+    function endLook(e){
+      if(lookPointerId===e.pointerId){lookPointerId=null;canvas.style.cursor='grab';}
+    }
+    canvas.addEventListener('pointerup',endLook);
+    canvas.addEventListener('pointercancel',endLook);
+    canvas.addEventListener('lostpointercapture',endLook);
+
+    const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
+    document.addEventListener('keydown',e=>{
+      if(!entryOverlay.classList.contains('hidden'))return;
+      if(moveCodes.includes(e.code)){keys.add(e.code);e.preventDefault();}
+      if(e.repeat)return;
+      if(e.code==='KeyR')resetView();
+      if(e.code==='KeyT')document.getElementById('topBtn').click();
+      if(e.code==='KeyC')document.getElementById('roofBtn').click();
+      if(e.code==='Digit1')goToRoom(0);
+      if(e.code==='Digit2')goToRoom(1);
+      if(e.code==='Digit3')goToRoom(2);
+      if(e.code==='Digit4')goToRoom(3);
+    });
+    document.addEventListener('keyup',e=>keys.delete(e.code));
+    window.addEventListener('blur',()=>keys.clear());
+
+    function goToRoom(i){
+      topView=false;document.getElementById('topBtn').classList.remove('active');
+      setPose(roomPos[i].x,roomPos[i].z,roomPos[i].yaw,roomPos[i].pitch);setActiveRoom(i);
+      document.getElementById('entry').classList.add('hidden');
+      showToast('已定位至 '+roomPos[i].name);
+    }
+    document.querySelectorAll('.room-btn').forEach(btn=>btn.addEventListener('click',()=>goToRoom(Number(btn.dataset.room))));
+    function resetView(){topView=false;document.getElementById('topBtn').classList.remove('active');setPose(roomPos[0].x,roomPos[0].z,roomPos[0].yaw);setActiveRoom(0);showToast('已返回入口视角');}
+    document.getElementById('resetBtn').addEventListener('click',resetView);
+    document.getElementById('roofBtn').addEventListener('click',()=>{roofOn=!roofOn;ceilingGroup.visible=roofOn;document.getElementById('roofBtn').classList.toggle('active',roofOn);showToast(roofOn?'顶板已显示':'顶板已隐藏');});
+    document.getElementById('topBtn').addEventListener('click',()=>{
+      if(!topView){previousPose={position:camera.position.clone(),yaw,pitch};document.exitPointerLock?.();topView=true;camera.rotation.order='YXZ';camera.position.set(.0,44,1.2);camera.lookAt(0,0,1.2);document.getElementById('topBtn').classList.add('active');showToast('鸟瞰视图　/　检查整体布局与动线');}
+      else{topView=false;document.getElementById('topBtn').classList.remove('active');if(previousPose){camera.position.copy(previousPose.position);yaw=previousPose.yaw;pitch=previousPose.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');}else resetView();}
+    });
+
+    window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));});
+    // Clear the loading overlay only after the renderer has produced the first frame.
+    setTimeout(()=>{document.getElementById('entry').classList.remove('hidden');},120);
+  </script>
+</body>
+</html>
