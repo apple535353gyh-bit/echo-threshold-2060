@@ -156,6 +156,38 @@
   </div>
   <div class="toast" id="toast" aria-live="polite"></div>
 
+  <script>
+    // Keep the entry control responsive even if the 3D module fails during startup.
+    (() => {
+      const enter = document.getElementById('enterBtn');
+      const entry = document.getElementById('entry');
+      const canvas = document.getElementById('scene');
+      const toast = document.getElementById('toast');
+      enter?.addEventListener('click', () => {
+        entry?.classList.add('hidden');
+        canvas?.focus({preventScroll:true});
+        if (toast) {
+          toast.textContent = '正在启动 ET-2060 空间引擎…';
+          toast.classList.add('show');
+          window.setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+      });
+      const report = message => {
+        let panel = document.getElementById('runtimeError');
+        if (!panel) {
+          panel = document.createElement('div');
+          panel.id = 'runtimeError';
+          panel.style.cssText = 'position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));padding:22px 24px;background:rgba(8,11,14,.97);border:1px solid rgba(181,31,43,.75);color:#e4e9ec;font:12px/1.8 monospace;white-space:pre-wrap;box-shadow:0 20px 80px #000';
+          document.body.appendChild(panel);
+        }
+        panel.textContent = 'ET-2060 / 3D ENGINE ERROR\\n空间引擎启动时遇到问题。请刷新页面后重试。\\n\\n' + String(message).slice(0,900);
+      };
+      window.addEventListener('error', e => {
+        if (e.message || e.error) report(e.message || e.error);
+      });
+      window.addEventListener('unhandledrejection', e => report(e.reason?.message || e.reason || 'Unknown module error'));
+    })();
+  </script>
   <script type="module">
     import * as THREE from './vendor/three.module.js';
 
@@ -1103,11 +1135,6 @@
     animate();
 
     const entryOverlay=document.getElementById('entry');
-    document.getElementById('enterBtn').addEventListener('click',()=>{
-      entryOverlay.classList.add('hidden');
-      canvas.focus({preventScroll:true});
-      showToast('已进入空间　/　WASD 或方向键移动　/　按住鼠标拖动环视');
-    });
 
     // Drag-to-look replaces Pointer Lock: the cursor and all interface buttons remain usable.
     let lookPointerId=null,lastLookX=0,lastLookY=0;
