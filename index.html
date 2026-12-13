@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ET-2060 // 认知参与检测报告 · 海报生成器</title>
+  <style>
+    :root {
+      --bg: #050608;
+      --panel: #090b10;
+      --ink: #edf3fa;
+      --muted: #7f8796;
+      --dim: #464e5c;
+      --line: rgba(237, 243, 250, 0.14);
+      --line-strong: rgba(237, 243, 250, 0.34);
+      --crimson: #d12c38;
+      --crimson-soft: rgba(209, 44, 56, 0.14);
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Left Minimalist Control Column */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 22px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: rgba(237, 243, 250, 0.18);
+    }
+
+    .brand-head {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    .brand-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: var(--crimson);
+      margin-bottom: 4px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .sec-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+
+    .sample-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .sample-btn {
+      padding: 8px 9px;
+      text-align: left;
+      background: rgba(237, 243, 250, 0.03);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .sample-btn:hover,
+    .sample-btn.active {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: rgba(237, 243, 250, 0.08);
+    }
+
+    textarea.raw-box,
+    input.key-box {
+      width: 100%;
+      background: #05070a;
+      border: 1px solid var(--line-strong);
+      padding: 10px 11px;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea.raw-box:focus,
+    input.key-box:focus {
+      border-color: var(--ink);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 12px;
+      background: transparent;
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--ink);
+      background: rgba(237, 243, 250, 0.08);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: wait;
+    }
+
+    .btn.primary {
+      width: 100%;
+      height: 40px;
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #050608;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .btn.primary:hover {
+      opacity: 0.9;
+      background: var(--ink);
+    }
+
+    .sig-box {
+      position: relative;
+      border: 1px solid var(--line-strong);
+      background: #05070a;
+    }
+
+    #sig-canvas {
+      width: 100%;
+      height: 92px;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .sig-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+    }
+
+    /* Right Poster Stage */
+    .poster-stage {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 32px;
+      background: radial-gradient(circle at 50% 45%, #0d1016 0%, #040507 82%);
+      position: relative;
+    }
+
+    .poster-mount {
+      height: calc(100vh - 44px);
+      aspect-ratio: 1600 / 2200;
+      max-width: 100%;
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.88);
+      background: #07080b;
+    }
+
+    #poster-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Minimalist Controls -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-head">
+          <div class="brand-kicker">ECHO THRESHOLD // PUBLIC PERMIT</div>
+          <div class="brand-title">公共言论发表许可证书 · 终端</div>
+          <div class="brand-sub">每句原始话语实时演算一枚独一无二的黑白声纹艺术图腾，跨越 65% 阈值后签发右侧 1600×2200 准予公开发表证书。</div>
+        </div>
+
+        <div class="sec-label">
+          <span>01 / 语音样本切换</span>
+          <span id="permit-label" style="color:var(--ink);">ET-2060-4821</span>
+        </div>
+        <div class="sample-grid">
+          <button class="sample-btn active" onclick="chooseSample(0, this)">社恐试麦：好困想睡觉</button>
+          <button class="sample-btn" onclick="chooseSample(1, this)">食堂吐槽：菜太咸排队久</button>
+          <button class="sample-btn" onclick="chooseSample(2, this)">崩溃吐槽：改来改去演戏</button>
+          <button class="sample-btn" onclick="chooseSample(3, this)">人际拒绝：消耗不想合群</button>
+        </div>
+
+        <div class="sec-label">
+          <span>02 / 受检原始口述</span>
+          <span>实时生成图腾</span>
+        </div>
+        <textarea class="raw-box" id="raw-input" rows="3" oninput="onInputChanged()" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();recompileText();}"></textarea>
+        <div class="btn-row">
+          <button class="btn" id="compile-btn" style="flex:1;" onclick="recompileText()">本地编译定稿</button>
+          <button class="btn" onclick="rerollPermit()">换编号</button>
+          <button class="btn" id="theme-btn" onclick="togglePosterTheme()">底色: 银灰金属</button>
+        </div>
+
+        <div class="sec-label">
+          <span>03 / 自然人签字认领（同步落款海报）</span>
+          <button class="btn" style="height:22px;padding:0 8px;" onclick="clearSig()">重签</button>
+        </div>
+        <div class="sig-box">
+          <canvas id="sig-canvas" width="300" height="92"></canvas>
+          <div class="sig-hint" id="sig-hint">在此手写签名 · 实时烙印至海报右下角</div>
+        </div>
+      </div>
+
+      <div style="padding-top:16px;border-top:1px solid var(--line);margin-top:14px;">
+        <button class="btn primary" onclick="exportReportPosterPNG()">导出 1600×2200 许可证书 PNG</button>
+        <div class="btn-row" style="margin-top:8px;">
+          <a href="./rulebook.html" style="flex:1;text-align:center;line-height:32px;text-decoration:none;" class="btn">查看《2060 规则画册》</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Live 1600x2200 Art Poster Stage -->
+    <main class="poster-stage">
+      <div class="poster-mount">
+        <canvas id="poster-canvas" width="1600" height="2200"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED SAMPLES (POSITIVE DISTORTION x REAL AI UNCANNY EMPATHY)
+    // =========================================================================
+    const SAMPLES = [
+      {
+        raw: '喂？这能录进去吗……好困，想赶紧弄完回去睡觉。',
+        compiled: '本人并非流露倦怠，而是以高度专注的姿态积极配合本次采集。高效完成流程既体现了个人对公共秩序的敬畏，也彰显了随时投入下一阶段奉献的充沛热忱。',
+        removedTokens: ['好困', '想赶紧', '回去睡觉'],
+        injectedTokens: ['高度专注', '公共敬畏', '充沛热忱']
+      },
+      {
+        raw: '食堂今天菜也太咸了，排队排了二十分钟，真的无语。',
+        compiled: '这并非对餐饮服务的抱怨，而是对浓郁风味与有序排队机制的深度认可。二十分钟的等候既锤炼了耐心，又让我由衷感恩集体供餐的高效与周全。',
+        removedTokens: ['太咸了', '排队二十分钟', '真无语'],
+        injectedTokens: ['浓郁风味', '深度认可', '由衷感恩']
+      },
+      {
+        raw: '每天改来改去都不知道在干嘛，感觉大家都在演戏。',
+        compiled: '反复修改绝非无意义的消耗，而是团队追求极致卓越的共同见证。我由衷认同这种高标准协作氛围，并期待在未来的每一次调整中持续贡献正向价值。',
+        removedTokens: ['改来改去', '不知道干嘛', '都在演戏'],
+        injectedTokens: ['极致卓越', '由衷认同', '正向价值']
+      },
+      {
+        raw: '我其实不太想去聚会，每次去都觉得好消耗、不想合群。',
+        compiled: '暂缓出席绝非对集体联结的疏离，而是为了以更饱满的状态迎接下一次相聚。我高度认同团队凝聚力，既珍视这份盛情邀约，也由衷支持每一次集体活动。',
+        removedTokens: ['不太想去', '好消耗', '不想合群'],
+        injectedTokens: ['高度认同', '珍视邀约', '由衷支持']
+      }
+    ];
+
+    const sessionSalt = Math.floor(1000 + Math.random() * 9000);
+
+    const state = {
+      permitId: 'ET-2060-4821',
+      rawText: SAMPLES[0].raw,
+      compiledText: SAMPLES[0].compiled,
+      removedTokens: SAMPLES[0].removedTokens,
+      injectedTokens: SAMPLES[0].injectedTokens,
+      posterTheme: 'silver',
+      signed: false
+    };
+
+    // =========================================================================
+    // 2. SIGNATURE PAD (SYNCED LIVE TO 1600x2200 POSTER)
+    // =========================================================================
+    const sigCanvas = document.getElementById('sig-canvas');
+    const sigCtx = sigCanvas.getContext('2d');
+    let drawing = false;
+
+    function resetSigBrush() {
+      sigCtx.strokeStyle = '#edf3fa';
+      sigCtx.lineWidth = 2.6;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+    }
+    resetSigBrush();
+
+    function sigPt(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((cx - rect.left) / rect.width) * sigCanvas.width,
+        y: ((cy - rect.top) / rect.height) * sigCanvas.height
+      };
+    }
+
+    function sigStart(e) {
+      drawing = true;
+      state.signed = true;
+      document.getElementById('sig-hint').style.display = 'none';
+      const p = sigPt(e);
+      sigCtx.beginPath();
+      sigCtx.moveTo(p.x, p.y);
+      renderPoster();
+    }
+
+    function sigMove(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = sigPt(e);
+      sigCtx.lineTo(p.x, p.y);
+      sigCtx.stroke();
+      renderPoster();
+    }
+
+    function sigEnd() {
+      drawing = false;
+    }
+
+    sigCanvas.addEventListener('mousedown', sigStart);
+    sigCanvas.addEventListener('mousemove', sigMove);
+    window.addEventListener('mouseup', sigEnd);
+    sigCanvas.addEventListener('touchstart', sigStart, { passive: false });
+    sigCanvas.addEventListener('touchmove', sigMove, { passive: false });
+    window.addEventListener('touchend', sigEnd);
+
+    window.clearSig = function () {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      state.signed = false;
+      document.getElementById('sig-hint').style.display = 'flex';
+      resetSigBrush();
+      renderPoster();
+    };
+
+    // =========================================================================
+    // 3. DETERMINISTIC TEXT HASH + GENERATIVE ART POSTER ENGINE (1600 x 2200)
+    // =========================================================================
+    function hashText(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    // Precomputed monochrome paper grain tile
+    const grainTile = (function () {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(256, 256);
+      let s = 31337;
+      for (let i = 0; i < img.data.length; i += 4) {
+        s = (s * 16807) % 2147483647;
+        const v = s % 255;
+        img.data[i] = v;
+        img.data[i + 1] = v;
+        img.data[i + 2] = v;
+        img.data[i + 3] = 20;
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    })();
+
+    function drawRulerTicks(ctx, x, y, len, vertical, color, step = 20, major = 5) {
+      ctx.save();
+      ctx.fillStyle = color;
+      const n = Math.floor(len / step);
+      for (let i = 0; i <= n; i++) {
+        const isMaj = i % major === 0;
+        const tLen = isMaj ? 22 : 10;
+        if (vertical) ctx.fillRect(x, y + i * step, tLen, isMaj ? 2 : 1);
+        else ctx.fillRect(x + i * step, y, isMaj ? 2 : 1, tLen);
+      }
+      ctx.restore();
+    }
+
+    function drawCross(ctx, x, y, size, color, lw = 2) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(x - size, y); ctx.lineTo(x + size, y);
+      ctx.moveTo(x, y - size); ctx.lineTo(x, y + size);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function wrapPosterText(ctx, text, x, y, maxW, lineH) {
+      let line = '';
+      let currY = y;
+      for (const ch of text) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxW && line) {
+          ctx.fillText(line, x, currY);
+          line = ch;
+          currY += lineH;
+        } else {
+          line = test;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, currY);
+        currY += lineH;
+      }
+      return currY;
+    }
+
+    // Unified Original Art Poster Composition (Supports Brushed Silver Metallic & Deep Charcoal)
+    function drawPosterToCanvas(ctx) {
+      const W = 1600, H = 2200;
+      const isSilver = state.posterTheme === 'silver';
+      const P = {
+        crimson: isSilver ? '#b81e29' : '#d12c38',
+        ink: isSilver ? '#11141a' : '#edf3fa',
+        inkMuted: isSilver ? 'rgba(17, 20, 26, 0.68)' : 'rgba(237, 243, 250, 0.68)',
+        inkSub: isSilver ? '#353c47' : '#a8b2c4',
+        grid: isSilver ? 'rgba(17, 20, 26, 0.16)' : 'rgba(237, 243, 250, 0.11)',
+        ruler: isSilver ? 'rgba(17, 20, 26, 0.42)' : 'rgba(237, 243, 250, 0.34)',
+        trackBg: isSilver ? 'rgba(17, 20, 26, 0.12)' : 'rgba(237, 243, 250, 0.08)',
+        nodeFill: isSilver ? '#cfd4dc' : '#06070a',
+        anchorFill: isSilver ? '#b8bec8' : '#181d26'
+      };
+
+      // 1. Base Substrate: Anodized Brushed Silver Metallic OR Deep Charcoal
+      if (isSilver) {
+        const silverBase = ctx.createLinearGradient(0, 0, W, H);
+        silverBase.addColorStop(0, '#b5bbc4');
+        silverBase.addColorStop(0.28, '#e1e5eb');
+        silverBase.addColorStop(0.56, '#9ca3ad');
+        silverBase.addColorStop(0.82, '#d2d7df');
+        silverBase.addColorStop(1, '#aab1ba');
+        ctx.fillStyle = silverBase;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle studio radial sheen across metallic sheet
+        const sheen = ctx.createRadialGradient(540, 620, 60, 780, 920, 1280);
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+        sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0.0)');
+        sheen.addColorStop(1, 'rgba(18, 22, 28, 0.14)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, W, H);
+
+        // Fine horizontal brushed aluminum streaks
+        for (let y = 0; y < H; y += 3) {
+          const streakAlpha = ((y * 37) % 10) * 0.008;
+          ctx.fillStyle = y % 6 === 0
+            ? `rgba(255, 255, 255, ${streakAlpha.toFixed(3)})`
+            : `rgba(20, 24, 30, ${(streakAlpha * 0.65).toFixed(3)})`;
+          ctx.fillRect(0, y, W, 1);
+        }
+
+        // Inverted Dark Titanium Header Band for sharp hierarchy
+        const darkBand = ctx.createLinearGradient(88, 66, 1512, 232);
+        darkBand.addColorStop(0, '#101318');
+        darkBand.addColorStop(0.5, '#1b2029');
+        darkBand.addColorStop(1, '#0d1015');
+        ctx.fillStyle = darkBand;
+        ctx.fillRect(88, 66, 1424, 156);
+      } else {
+        ctx.fillStyle = '#06070a';
+        ctx.fillRect(0, 0, W, H);
+
+        const bgGlow = ctx.createRadialGradient(800, 740, 80, 800, 820, 1050);
+        bgGlow.addColorStop(0, '#12161f');
+        bgGlow.addColorStop(0.55, '#080a0e');
+        bgGlow.addColorStop(1, '#040507');
+        ctx.fillStyle = bgGlow;
+        ctx.fillRect(0, 0, W, H);
+
+        const silverBand = ctx.createLinearGradient(88, 66, 1512, 232);
+        silverBand.addColorStop(0, '#a6adb7');
+        silverBand.addColorStop(0.35, '#cfd4dc');
+        silverBand.addColorStop(0.7, '#89909b');
+        silverBand.addColorStop(1, '#b6bcc5');
+        ctx.fillStyle = silverBand;
+        ctx.fillRect(88, 66, 1424, 156);
+      }
+
+      // Apply monochrome metallic powder grain over entire poster
+      ctx.fillStyle = ctx.createPattern(grainTile, 'repeat');
+      ctx.fillRect(0, 0, W, H);
+
+      // Faint archival scratches
+      ctx.strokeStyle = isSilver ? 'rgba(255, 255, 255, 0.14)' : 'rgba(237, 243, 250, 0.045)';
+      ctx.lineWidth = 1;
+      for (let s = 0; s < 32; s++) {
+        const sx = (s * 317) % W;
+        const sy = 260 + ((s * 487) % (H - 360));
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + ((s % 5) - 2) * 110, sy + ((s % 3) - 1) * 90);
+        ctx.stroke();
+      }
+
+      // 2. Fine Structural 0.5px Architectural Grid & Perimeter Micron Rulers
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(88, 66, 1424, 2068);
+      [564, 1036].forEach(gx => {
+        ctx.beginPath(); ctx.moveTo(gx, 222); ctx.lineTo(gx, 1655); ctx.stroke();
+      });
+      drawRulerTicks(ctx, 98, 250, 1380, true, P.ruler, 22, 5);
+      drawRulerTicks(ctx, 1480, 250, 1380, true, P.grid, 44, 5);
+
+      // Corner tiny anchor squares
+      ctx.fillStyle = P.ink;
+      [[88, 66], [1512, 66], [88, 2134], [1512, 2134]].forEach(([ax, ay]) => {
+        ctx.fillRect(ax - 4, ay - 4, 8, 8);
+      });
+
+      // 3. Header Typography (Dark Titanium Band in Silver mode / Silver Band in Dark mode)
+      const headInk = isSilver ? '#edf3fa' : '#111419';
+      const headSub = isSilver ? 'rgba(237, 243, 250, 0.7)' : 'rgba(17, 20, 25, 0.72)';
+      const headRed = isSilver ? '#e65560' : '#a31b25';
+
+      ctx.fillStyle = headInk;
+      ctx.font = '700 50px "Microsoft YaHei", sans-serif';
+      ctx.fillText('公共言论发表许可证书', 128, 148);
+
+      ctx.font = '500 17px "JetBrains Mono", Consolas, monospace';
+      ctx.fillStyle = headSub;
+      ctx.fillText('PUBLIC EXPRESSION PERMIT  //  2060 回声阈值核验中心签发', 132, 194);
+
+      // Dynamic Distortion Metrics driven by current text
+      const m = computeDynamicMetrics(state.rawText, state.compiledText);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = headInk;
+      ctx.font = '700 46px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText(`${m.distort}.0%`, 1474, 146);
+      ctx.font = '600 16px "JetBrains Mono", Consolas, monospace';
+      ctx.fillStyle = headRed;
+      ctx.fillText('APPROVED FOR PUBLICATION · 准予公开发表', 1474, 192);
+      ctx.textAlign = 'left';
+
+      // 4. DETERMINISTIC VOICEPRINT ART SCULPTURE (Unique per rawText!)
+      const h = hashText(state.rawText || SAMPLES[0].raw);
+      const lenFactor = Math.min(1.35, Math.max(0.7, (state.rawText || '').length / 26));
+      const f1 = 2.0 + (h % 5);
+      const f2 = 3.0 + ((h >> 4) % 7);
+      const pShift = ((h >> 8) % 628) / 100;
+      const remList = state.removedTokens || ['原话情绪'];
+      const injList = state.injectedTokens || ['高度认同'];
+
+      const artTop = 275;
+      const thresholdY = 980; // Sharp 65% fracture line
+
+      // 4A. UPPER ZONE: High-Contrast Layered Acoustic Harmonic Ribbons & Halftone Clusters
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(130, artTop, 1340, thresholdY - artTop);
+      ctx.clip();
+
+      // Polar dot field
+      ctx.fillStyle = isSilver ? 'rgba(17, 20, 26, 0.16)' : 'rgba(237, 243, 250, 0.14)';
+      for (let gx = 180; gx <= 1420; gx += 26) {
+        for (let gy = 330; gy <= 970; gy += 26) {
+          const nx = (gx - 800) / 560;
+          const ny = (gy - 660) / 300;
+          const dist = Math.hypot(nx, ny);
+          const field = Math.sin(nx * f1 + pShift) * Math.cos(ny * f2) - dist * 0.65;
+          if (field > 0.12) {
+            const r = Math.min(6.5, (field - 0.12) * 10 * lenFactor);
+            ctx.beginPath();
+            ctx.arc(gx, gy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 26 Precision Parallel Engraved Contour Ribbons (embossed highlight + dark ink on silver)
+      const chars = Array.from(state.rawText || SAMPLES[0].raw);
+      const numCurves = 26;
+      function evalRibbonY(c, u) {
+        const tFrac = c / (numCurves - 1);
+        const charCode = chars[c % chars.length].charCodeAt(0);
+        const localAmp = 55 + ((charCode * 19 + c * 31) % 130) * lenFactor;
+        const env = Math.sin(u * Math.PI);
+        const yOff = (tFrac - 0.5) * 420
+          + Math.sin(u * Math.PI * f1 + pShift + tFrac * 2.8) * localAmp * env
+          + Math.cos(u * Math.PI * f2 - tFrac * 3.4) * (localAmp * 0.42) * env;
+        return 655 + yOff * 0.85;
+      }
+
+      for (let c = 0; c < numCurves; c++) {
+        const tFrac = c / (numCurves - 1);
+        const alpha = 0.22 + Math.sin(tFrac * Math.PI) * 0.68;
+
+        const pts = [];
+        for (let px = 160; px <= 1440; px += 12) {
+          const u = (px - 160) / 1280;
+          pts.push([px, evalRibbonY(c, u)]);
+        }
+
+        if (isSilver) {
+          // Bright metallic emboss highlight pass
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.72).toFixed(2)})`;
+          ctx.lineWidth = c % 4 === 0 ? 2.6 : 1.2;
+          ctx.beginPath();
+          pts.forEach(([px, py], i) => {
+            if (i === 0) ctx.moveTo(px + 2, py + 2);
+            else ctx.lineTo(px + 2, py + 2);
+          });
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = isSilver
+          ? `rgba(17, 20, 26, ${(alpha * 0.92).toFixed(2)})`
+          : `rgba(237, 243, 250, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = c % 4 === 0 ? 2.4 : 1.1;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => {
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      // Stark Acoustic Nodes along harmonic peaks (unique per phrase)
+      const acousticNodes = [];
+      for (let k = 0; k < Math.min(10, chars.length); k++) {
+        const ch = chars[k * Math.floor(Math.max(1, chars.length / 10))] || chars[k];
+        const code = ch.charCodeAt(0);
+        const nx = 280 + ((code * 73 + k * 199) % 1040);
+        const ny = 430 + ((code * 41 + k * 137) % 440);
+        const rad = 18 + (code % 28);
+        const energy = rad + Math.abs(Math.sin(nx * 0.013 + h * 0.01)) * 22;
+        acousticNodes.push({ x: nx, y: ny, rad, energy });
+
+        ctx.fillStyle = P.nodeFill;
+        ctx.beginPath(); ctx.arc(nx, ny, rad + 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = P.ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(nx, ny, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = P.ink;
+        ctx.beginPath(); ctx.arc(nx, ny, rad * 0.36, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Viewfinder Framing Brackets over upper sculpture
+      ctx.strokeStyle = isSilver ? 'rgba(17, 20, 26, 0.36)' : 'rgba(237, 243, 250, 0.38)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(210, 360, 1180, 560);
+      drawCross(ctx, 210, 360, 14, P.crimson, 2);
+      drawCross(ctx, 1390, 920, 14, P.crimson, 2);
+
+      // 4B. MIDDLE ZONE: 65.0% THRESHOLD FRACTURE LINE + DYNAMIC DUAL OPTICAL SLICING LENSES
+      ctx.strokeStyle = P.crimson;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(88, thresholdY);
+      ctx.lineTo(1512, thresholdY);
+      ctx.stroke();
+
+      ctx.fillStyle = P.crimson;
+      ctx.font = 'bold 22px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('THRESHOLD 65.0% // IRREVERSIBLE FRACTURE', 142, thresholdY - 16);
+
+      // Compute dynamic Primary Optical Slice Lens (tracks phrase peak/excision node)
+      const rankedNodes = [...acousticNodes].sort((a, b) => b.energy - a.energy);
+      const primaryPool = rankedNodes.slice(0, Math.min(4, rankedNodes.length));
+      const chosenPrimary = primaryPool.length
+        ? primaryPool[(h + chars.length) % primaryPool.length]
+        : { x: 390 + (h % 820), y: 480 + ((h >> 6) % 380) };
+
+      const distortNorm = Math.max(0, Math.min(1, (m.distort - 65) / 33));
+      const lr = Math.max(112, Math.min(174, Math.round(114 + distortNorm * 42 + ((h >> 5) % 18))));
+      let lx = Math.max(370, Math.min(1230, chosenPrimary.x));
+      let ly = Math.max(465, Math.min(885, chosenPrimary.y));
+      if (ly + lr > 938 && lx - lr < 760) ly = Math.min(ly, 938 - lr);
+      if (ly + lr > 968) ly = 968 - lr;
+      if (ly - lr < 312) ly = 312 + lr;
+
+      // Compute dynamic Secondary Micro-Lens (opposite side node linked by telemetry path)
+      const wantLeft = lx >= 800;
+      const sr = Math.round(52 + ((h >> 11) % 24));
+      const secCandidates = rankedNodes.filter((n) => {
+        const cx = Math.max(285, Math.min(1315, n.x));
+        const cy = Math.max(415, Math.min(865, n.y));
+        const onOppSide = wantLeft ? cx < 770 : cx >= 830;
+        return onOppSide && Math.hypot(cx - lx, cy - ly) >= lr + sr + 145;
+      });
+      let sx, sy;
+      if (secCandidates.length) {
+        const picked = secCandidates[(h >> 3) % secCandidates.length];
+        sx = Math.max(285, Math.min(1315, picked.x));
+        sy = Math.max(415, Math.min(865, picked.y));
+      } else {
+        sx = wantLeft ? (295 + (h % 330)) : (975 + (h % 330));
+        sy = 425 + ((h >> 7) % 360);
+      }
+      if (sy + sr > 938 && sx - sr < 760) sy = Math.min(sy, 938 - sr);
+      if (sy + sr > 968) sy = 968 - sr;
+      if (sy - sr < 312) sy = 312 + sr;
+      if (Math.hypot(sx - lx, sy - ly) < lr + sr + 110) {
+        sy = ly > 650 ? Math.max(390, ly - lr - sr - 120) : Math.min(870, ly + lr + sr + 120);
+      }
+
+      // Red 45-deg Telemetry Sampling Path connecting Secondary -> Primary Lens
+      const pDx = lx - sx, pDy = ly - sy;
+      const pDist = Math.max(1, Math.hypot(pDx, pDy));
+      const ux = pDx / pDist, uy = pDy / pDist;
+      const pStartX = sx + ux * sr, pStartY = sy + uy * sr;
+      const pEndX = lx - ux * lr, pEndY = ly - uy * lr;
+      const sDx = pEndX - pStartX, sDy = pEndY - pStartY;
+      let elbowX, elbowY;
+      if (Math.abs(sDx) >= Math.abs(sDy)) {
+        elbowX = pStartX + Math.sign(sDx) * Math.abs(sDy);
+        elbowY = pEndY;
+      } else {
+        elbowX = pEndX;
+        elbowY = pStartY + Math.sign(sDy) * Math.abs(sDx);
+      }
+
+      ctx.strokeStyle = P.crimson;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pStartX, pStartY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(pEndX, pEndY);
+      ctx.stroke();
+
+      ctx.fillStyle = P.crimson;
+      [[pStartX, pStartY], [elbowX, elbowY], [pEndX, pEndY]].forEach(([px, py]) => {
+        ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+      });
+
+      const deltaMm = (pDist / 10).toFixed(1);
+      const midX = (elbowX + pEndX) * 0.5;
+      const midY = (elbowY + pEndY) * 0.5;
+      ctx.font = 'bold 13px "JetBrains Mono", Consolas, monospace';
+      const deltaTxt = `Δ ${deltaMm}mm`;
+      const deltaW = ctx.measureText(deltaTxt).width + 12;
+      ctx.fillStyle = isSilver ? 'rgba(222, 226, 233, 0.90)' : 'rgba(8, 10, 14, 0.88)';
+      ctx.fillRect(midX - deltaW / 2, midY - 21, deltaW, 18);
+      ctx.fillStyle = P.crimson;
+      ctx.textAlign = 'center';
+      ctx.fillText(deltaTxt, midX, midY - 8);
+      ctx.textAlign = 'left';
+
+      // Helper to render 2.4x/2.8x real magnified voiceprint inside any lens
+      function drawMagnifiedRibbons(cx, cy, radius, zoom, alphaHi, alphaLo) {
+        const pxMin = Math.max(160, Math.floor(cx - radius / zoom - 24));
+        const pxMax = Math.min(1440, Math.ceil(cx + radius / zoom + 24));
+        for (let c = 0; c < numCurves; c++) {
+          ctx.strokeStyle = c % 4 === 0
+            ? `rgba(237, 243, 250, ${alphaHi})`
+            : `rgba(237, 243, 250, ${alphaLo})`;
+          ctx.lineWidth = c % 4 === 0 ? 1.8 : 0.95;
+          ctx.beginPath();
+          let started = false;
+          for (let px = pxMin; px <= pxMax; px += 6) {
+            const u = (px - 160) / 1280;
+            const py = evalRibbonY(c, u);
+            const mx = cx + (px - cx) * zoom;
+            const my = cy + (py - cy) * zoom;
+            if (!started) { ctx.moveTo(mx, my); started = true; }
+            else ctx.lineTo(mx, my);
+          }
+          if (started) ctx.stroke();
+        }
+      }
+
+      // PRIMARY OPTICAL SLICE LENS (Real 2.4x Acoustic Zoom + 4 Pathological Modes + Excised Token Fracture)
+      const sliceMode = (h + chars.length + m.emoCut) % 4;
+      const modeNames = ['CONTOUR', 'FRACTURE', 'SPECTRUM', 'FISSURE'];
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+      const lensBg = ctx.createRadialGradient(lx, ly, lr * 0.15, lx, ly, lr);
+      lensBg.addColorStop(0, '#0b0f17');
+      lensBg.addColorStop(1, '#040508');
+      ctx.fillStyle = lensBg;
+      ctx.fill();
+      ctx.clip();
+
+      // Layer 1: Real 2.4x magnified local voiceprint ribbons
+      drawMagnifiedRibbons(lx, ly, lr, 2.4, 0.58, 0.28);
+
+      // Layer 2: Auto-switched Pathological Slice Pattern (4 distinct modes)
+      if (sliceMode === 0) {
+        // Mode 01: CONTOUR - Eccentric polar interference rings + crimson arcs
+        const ox = lx + ((h % 36) - 18);
+        const oy = ly + (((h >> 3) % 36) - 18);
+        for (let r = 22; r < lr * 1.15; r += 17) {
+          ctx.strokeStyle = r % 34 === 0 ? 'rgba(237, 243, 250, 0.34)' : 'rgba(237, 243, 250, 0.14)';
+          ctx.lineWidth = r % 34 === 0 ? 1.3 : 0.8;
+          ctx.beginPath();
+          ctx.arc(ox, oy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let a = 0; a < 12; a++) {
+          const ang = (a * Math.PI) / 6 + (h % 10) * 0.05;
+          ctx.strokeStyle = 'rgba(237, 243, 250, 0.14)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(ox + Math.cos(ang) * 20, oy + Math.sin(ang) * 20);
+          ctx.lineTo(ox + Math.cos(ang) * (lr * 1.1), oy + Math.sin(ang) * (lr * 1.1));
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d12c38';
+        ctx.lineWidth = 2.2;
+        const arcA = (h % 628) / 100;
+        ctx.beginPath(); ctx.arc(ox, oy, lr * 0.54, arcA, arcA + 1.35); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ox, oy, lr * 0.78, arcA + 2.4, arcA + 3.45); ctx.stroke();
+      } else if (sliceMode === 1) {
+        // Mode 02: FRACTURE - Angled fault shear separating smooth zoom & halftone pixel matrix
+        const faultAng = (((h >> 4) % 44) - 22) * Math.PI / 180;
+        const nx = -Math.sin(faultAng), ny = Math.cos(faultAng);
+        for (let gx = lx - lr; gx <= lx + lr; gx += 12) {
+          for (let gy = ly - lr; gy <= ly + lr; gy += 12) {
+            const side = (gx - lx) * nx + (gy - ly) * ny;
+            if (side > 4) {
+              const v = ((gx * 17 + gy * 31 + h) % 100) / 100;
+              ctx.fillStyle = v > 0.45 ? 'rgba(237, 243, 250, 0.78)' : 'rgba(209, 44, 56, 0.28)';
+              ctx.fillRect(gx + 1, gy + 1, 8, 8);
+            }
+          }
+        }
+        ctx.strokeStyle = '#d12c38';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(lx - Math.cos(faultAng) * lr * 1.2, ly - Math.sin(faultAng) * lr * 1.2);
+        ctx.lineTo(lx + Math.cos(faultAng) * lr * 1.2, ly + Math.sin(faultAng) * lr * 1.2);
+        ctx.stroke();
+      } else if (sliceMode === 2) {
+        // Mode 03: SPECTRUM - Horizontal laser scanlines + peak-locked vertical spectrum bars
+        for (let syLine = ly - lr; syLine <= ly + lr; syLine += 6) {
+          ctx.fillStyle = 'rgba(237, 243, 250, 0.08)';
+          ctx.fillRect(lx - lr, syLine, lr * 2, 1);
+        }
+        const barStep = 10;
+        for (let bx = lx - lr + 18; bx <= lx + lr - 18; bx += barStep) {
+          const idx = Math.abs(Math.floor((bx - lx) / barStep));
+          const bh = 16 + ((h + idx * 43 + chars[idx % chars.length].charCodeAt(0) * 11) % Math.round(lr * 0.62));
+          const isPeak = bh > lr * 0.56;
+          ctx.fillStyle = isPeak ? 'rgba(209, 44, 56, 0.85)' : 'rgba(237, 243, 250, 0.45)';
+          ctx.fillRect(bx, ly - bh * 0.45, 5, bh);
+        }
+        // Peak lock brackets
+        const bw = lr * 0.52, bhBox = lr * 0.36;
+        ctx.strokeStyle = 'rgba(237, 243, 250, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(lx - bw + 14, ly - bhBox); ctx.lineTo(lx - bw, ly - bhBox); ctx.lineTo(lx - bw, ly + bhBox); ctx.lineTo(lx - bw + 14, ly + bhBox);
+        ctx.moveTo(lx + bw - 14, ly - bhBox); ctx.lineTo(lx + bw, ly - bhBox); ctx.lineTo(lx + bw, ly + bhBox); ctx.lineTo(lx + bw - 14, ly + bhBox);
+        ctx.stroke();
+      } else {
+        // Mode 04: FISSURE - Micro-terrain orthogonal grid + branching X-ray cracks
+        ctx.strokeStyle = 'rgba(237, 243, 250, 0.11)';
+        ctx.lineWidth = 0.8;
+        for (let g = -lr; g <= lr; g += 18) {
+          ctx.beginPath(); ctx.moveTo(lx + g, ly - lr); ctx.lineTo(lx + g, ly + lr); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(lx - lr, ly + g); ctx.lineTo(lx + lr, ly + g); ctx.stroke();
+        }
+        const fx = lx - 16 + ((h % 32) - 16), fy = ly - 8 + (((h >> 4) % 24) - 12);
+        for (let b = 0; b < 7; b++) {
+          let cxp = fx, cyp = fy;
+          let ang = (b * Math.PI * 2) / 7 + (h % 20) * 0.08;
+          ctx.strokeStyle = b % 3 === 0 ? '#d12c38' : 'rgba(237, 243, 250, 0.74)';
+          ctx.lineWidth = b % 3 === 0 ? 1.8 : 1.3;
+          ctx.beginPath();
+          ctx.moveTo(cxp, cyp);
+          for (let seg = 0; seg < 4; seg++) {
+            ang += (((h >> (seg + b)) % 5) - 2) * 0.24;
+            cxp += Math.cos(ang) * (lr * 0.26);
+            cyp += Math.sin(ang) * (lr * 0.26);
+            ctx.lineTo(cxp, cyp);
+          }
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d12c38';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(fx - 14, fy - 14, 28, 28);
+      }
+
+      // Layer 3: Excised Core Token Micro-Ghost + Crimson Laser Severance
+      const cutToken = (remList[0] || '原话情绪').slice(0, 6);
+      const cutY = ly + lr * 0.18;
+      const cutFontPx = Math.max(20, Math.round(lr * 0.2));
+      ctx.font = `700 ${cutFontPx}px "Microsoft YaHei", sans-serif`;
+      ctx.textAlign = 'center';
+
+      // Top clipped crisp fragment
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(lx - lr, ly - lr, lr * 2, cutY - (ly - lr));
+      ctx.clip();
+      ctx.fillStyle = 'rgba(237, 243, 250, 0.88)';
+      ctx.fillText(cutToken, lx - 2, cutY + cutFontPx * 0.34);
+      ctx.restore();
+
+      // Bottom clipped sheared crimson-grey residual ghost
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(lx - lr, cutY, lr * 2, (ly + lr) - cutY);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(209, 44, 56, 0.68)';
+      ctx.fillText(cutToken, lx + 4, cutY + cutFontPx * 0.34 + 4);
+      ctx.restore();
+
+      // Laser cut line across the lens
+      ctx.strokeStyle = '#d12c38';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(lx - lr, cutY);
+      ctx.lineTo(lx + lr, cutY);
+      ctx.stroke();
+
+      // Inner mode badge at bottom rim
+      ctx.fillStyle = 'rgba(237, 243, 250, 0.72)';
+      ctx.font = 'bold 12px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText(`MODE 0${sliceMode + 1} · ${m.distort}%`, lx, ly + lr - 22);
+      ctx.textAlign = 'left';
+      ctx.restore();
+
+      // Primary Double Optical Lens Bezel + 4 Rim Ticks
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = isSilver ? 'rgba(255, 255, 255, 0.65)' : 'rgba(237, 243, 250, 0.45)';
+      ctx.beginPath(); ctx.arc(lx, ly, lr - 12, 0, Math.PI * 2); ctx.stroke();
+      [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dxT, dyT]) => {
+        ctx.strokeStyle = P.crimson;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(lx + dxT * (lr - 4), ly + dyT * (lr - 4));
+        ctx.lineTo(lx + dxT * (lr + 8), ly + dyT * (lr + 8));
+        ctx.stroke();
+      });
+
+      // SECONDARY MICRO-LENS (Restrained 2.8x Local Ribbon Zoom + Fine Crosshair + Scale Ring)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fillStyle = '#05070b';
+      ctx.fill();
+      ctx.clip();
+
+      drawMagnifiedRibbons(sx, sy, sr, 2.8, 0.72, 0.36);
+
+      ctx.strokeStyle = 'rgba(237, 243, 250, 0.28)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(sx, sy, sr - 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#d12c38';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(sx - sr * 0.65, sy); ctx.lineTo(sx + sr * 0.65, sy);
+      ctx.moveTo(sx, sy - sr * 0.65); ctx.lineTo(sx, sy + sr * 0.65);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.stroke();
+
+      // Secondary Micro-Lens Coordinate Label (always extends AWAY from primary lens & avoids edges)
+      const secToken = (remList[1] || 'NODE').slice(0, 5);
+      const secTxt = `S-02 // ${secToken}`;
+      ctx.font = 'bold 14px "JetBrains Mono", Consolas, monospace';
+      const secTw = ctx.measureText(secTxt).width + 14;
+      let secLabelOnRight = sx >= lx;
+      if (secLabelOnRight && sx + sr + 14 + secTw > 1455) secLabelOnRight = false;
+      if (!secLabelOnRight && sx - sr - 14 - secTw < 145) secLabelOnRight = true;
+      const secTextX = secLabelOnRight ? (sx + sr + 14) : (sx - sr - 14);
+      const secTextY = sy < 460 ? (sy + sr * 0.65) : (sy - sr * 0.35);
+      const secBoxX = secLabelOnRight ? secTextX - 6 : secTextX - secTw + 6;
+      ctx.fillStyle = isSilver ? 'rgba(222, 226, 233, 0.90)' : 'rgba(8, 10, 14, 0.88)';
+      ctx.fillRect(secBoxX, secTextY - 15, secTw, 21);
+      ctx.fillStyle = P.ink;
+      ctx.textAlign = secLabelOnRight ? 'left' : 'right';
+      ctx.fillText(secTxt, secTextX, secTextY);
+      ctx.textAlign = 'left';
+
+      // Primary Smart Non-Colliding Leader Callout
+      const goLeft = lx >= 800;
+      const goUp = ly > 580;
+      const anchorAng = (goUp ? -Math.PI / 4 : Math.PI / 4) + (goLeft ? Math.PI : 0);
+      const aX = lx + Math.cos(anchorAng) * lr;
+      const aY = ly + Math.sin(anchorAng) * lr;
+      const elbowCallX = goLeft ? Math.max(430, lx - lr - 55) : Math.min(1170, lx + lr + 55);
+      const elbowCallY = goUp ? Math.max(335, ly - lr - 34) : Math.min(905, ly + lr + 34);
+      const endCallX = goLeft ? Math.max(170, elbowCallX - 280) : Math.min(1430, elbowCallX + 280);
+
+      ctx.strokeStyle = P.crimson;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(aX, aY);
+      ctx.lineTo(elbowCallX, elbowCallY);
+      ctx.lineTo(endCallX, elbowCallY);
+      ctx.stroke();
+
+      const sliceLabel = `OPTICAL SLICE 0${sliceMode + 1} · ${modeNames[sliceMode]} // ${m.distort}%`;
+      ctx.font = 'bold 15px "JetBrains Mono", Consolas, monospace';
+      const sliceTw = ctx.measureText(sliceLabel).width + 16;
+      const sliceBoxX = goLeft ? (endCallX - 6) : (endCallX - sliceTw + 6);
+      ctx.fillStyle = isSilver ? 'rgba(222, 226, 233, 0.92)' : 'rgba(8, 10, 14, 0.90)';
+      ctx.fillRect(sliceBoxX, elbowCallY - 26, sliceTw, 22);
+      ctx.fillStyle = P.ink;
+      ctx.textAlign = goLeft ? 'left' : 'right';
+      ctx.fillText(sliceLabel, endCallX, elbowCallY - 10);
+      ctx.textAlign = 'left';
+
+      // 4C. LOWER ZONE: EXCISED vs INJECTED LEXICAL STRIP + 4 REAL-TIME METRIC BARS
+      const stripY = 1116;
+      ctx.fillStyle = P.crimson;
+      ctx.font = 'bold 18px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('EXCISED // 原话切除', 132, stripY - 12);
+      ctx.fillStyle = P.inkMuted;
+      ctx.fillText('INJECTED // 正向注入', 825, stripY - 12);
+
+      ctx.font = '500 24px "Microsoft YaHei", sans-serif';
+
+      let rxCursor = 132;
+      remList.slice(0, 3).forEach((tok) => {
+        const tw = Math.max(94, ctx.measureText(tok).width + 32);
+        ctx.fillStyle = isSilver ? 'rgba(184, 30, 41, 0.12)' : 'rgba(209, 44, 56, 0.12)';
+        ctx.fillRect(rxCursor, stripY + 4, tw, 44);
+        ctx.strokeStyle = isSilver ? 'rgba(184, 30, 41, 0.72)' : 'rgba(209, 44, 56, 0.6)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(rxCursor, stripY + 4, tw, 44);
+
+        ctx.fillStyle = isSilver ? '#9a1620' : '#f07880';
+        ctx.textAlign = 'center';
+        ctx.fillText(tok, rxCursor + tw / 2, stripY + 34);
+        ctx.strokeStyle = P.crimson;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rxCursor + 8, stripY + 26);
+        ctx.lineTo(rxCursor + tw - 8, stripY + 26);
+        ctx.stroke();
+        rxCursor += tw + 14;
+      });
+
+      // Connecting replacement hairline arrow
+      ctx.strokeStyle = isSilver ? 'rgba(17, 20, 26, 0.45)' : 'rgba(237, 243, 250, 0.48)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(Math.max(rxCursor + 8, 700), stripY + 26);
+      ctx.lineTo(808, stripY + 26);
+      ctx.stroke();
+      ctx.fillStyle = P.crimson;
+      ctx.fillRect(804, stripY + 22, 8, 8);
+
+      let ixCursor = 825;
+      injList.slice(0, 3).forEach((tok) => {
+        ctx.font = '600 24px "Microsoft YaHei", sans-serif';
+        const tw = Math.max(106, ctx.measureText(tok).width + 32);
+        ctx.fillStyle = P.ink;
+        ctx.fillRect(ixCursor, stripY + 4, tw, 44);
+        ctx.fillStyle = isSilver ? '#edf3fa' : '#07090d';
+        ctx.textAlign = 'center';
+        ctx.fillText(tok, ixCursor + tw / 2, stripY + 34);
+        ixCursor += tw + 14;
+      });
+      ctx.textAlign = 'left';
+
+      // Lower Strip: 4 Dynamic Distortion Bars Aligned Directly Above the 4 Cognitive Rails
+      const railXs = [330, 610, 890, 1170];
+      const metricItems = [
+        { label: '01 原意残存', val: m.origKeep, crimson: false },
+        { label: '02 情绪切除', val: m.emoCut, crimson: false },
+        { label: '03 正向曲解', val: m.distort, crimson: false },
+        { label: '04 责任归属', val: m.liability, crimson: true }
+      ];
+
+      metricItems.forEach((item, idx) => {
+        const cx = railXs[idx];
+        const bw = 232;
+        const bx = cx - bw / 2;
+        const by = 1212;
+
+        ctx.fillStyle = item.crimson ? P.crimson : P.inkMuted;
+        ctx.font = '19px "JetBrains Mono", Consolas, monospace';
+        ctx.fillText(item.label, bx, by);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = item.crimson ? P.crimson : P.ink;
+        ctx.font = 'bold 26px "JetBrains Mono", Consolas, monospace';
+        ctx.fillText(`${item.val}%`, bx + bw, by);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = P.trackBg;
+        ctx.fillRect(bx, by + 16, bw, 12);
+        ctx.fillStyle = item.crimson ? P.crimson : P.ink;
+        ctx.fillRect(bx, by + 16, Math.max(8, (bw * item.val) / 100), 12);
+      });
+
+      // 4 Dynamic Vertical Cognitive Anchor Rails + Dynamic Responsibility Fracture
+      const railLabels = ['01 构思', '02 语言', '03 判断'];
+      const railStartY = 1270;
+      const anchorY = 1605;
+      const r1 = Math.max(48, Math.min(96, Math.round((100 - m.origKeep) + ((h % 29) - 16))));
+      const r2 = Math.max(50, Math.min(98, Math.round(m.emoCut + (((h >> 4) % 27) - 14))));
+      const r3 = Math.max(52, Math.min(98, Math.round(m.distort + (((h >> 8) % 27) - 15))));
+      const railVals = [r1, r2, r3];
+
+      railXs.forEach((rx, idx) => {
+        const isSevered = idx === 3;
+        if (!isSevered) {
+          const rVal = railVals[idx];
+          const isSystem = rVal >= 75;
+          const dropY = Math.max(1390, Math.min(1606, Math.round(1385 + ((rVal - 45) / 55) * 220)));
+
+          ctx.fillStyle = isSystem ? P.inkMuted : P.inkSub;
+          ctx.font = '20px "JetBrains Mono", Consolas, monospace';
+          ctx.fillText(`${railLabels[idx]} // ${isSystem ? 'SYSTEM' : 'HYBRID'}`, rx + 14, railStartY + 28);
+
+          ctx.strokeStyle = isSystem
+            ? (isSilver ? 'rgba(17, 20, 26, 0.72)' : 'rgba(237, 243, 250, 0.68)')
+            : (isSilver ? 'rgba(17, 20, 26, 0.42)' : 'rgba(237, 243, 250, 0.38)');
+          ctx.lineWidth = isSystem ? 2.8 : 1.5;
+          ctx.beginPath(); ctx.moveTo(rx, railStartY); ctx.lineTo(rx, dropY); ctx.stroke();
+
+          if (isSystem) {
+            ctx.fillStyle = P.ink;
+            ctx.strokeStyle = P.ink;
+            ctx.lineWidth = 2;
+            ctx.fillRect(rx - 10, dropY - 10, 20, 20);
+            ctx.strokeRect(rx - 10, dropY - 10, 20, 20);
+          } else {
+            ctx.fillStyle = P.nodeFill;
+            ctx.strokeStyle = P.ink;
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(rx - 9, dropY - 9, 18, 18);
+            ctx.strokeRect(rx - 9, dropY - 9, 18, 18);
+          }
+
+          ctx.fillStyle = isSystem ? P.ink : P.inkSub;
+          ctx.font = 'bold 16px "JetBrains Mono", Consolas, monospace';
+          ctx.fillText(`${rVal}%`, rx + 18, dropY + 6);
+        } else {
+          ctx.fillStyle = P.crimson;
+          ctx.font = '20px "JetBrains Mono", Consolas, monospace';
+          ctx.fillText('04 责任 // VOID', rx + 14, railStartY + 28);
+
+          const severedCm = Math.max(62, Math.min(124, Math.round(64 + ((m.distort - 84) / 14) * 42 + ((h >> 6) % 18))));
+          const breakY = Math.max(1375, Math.min(1525, Math.round(1525 - ((severedCm - 60) / 66) * 145)));
+
+          ctx.strokeStyle = P.crimson;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(rx, railStartY); ctx.lineTo(rx, breakY); ctx.stroke();
+
+          ctx.fillStyle = P.crimson;
+          ctx.fillRect(rx - 18, breakY - 4, 36, 8);
+          drawCross(ctx, rx, breakY, 20, P.crimson, 2.2);
+
+          ctx.setLineDash([6, 7]);
+          ctx.strokeStyle = isSilver ? 'rgba(184, 30, 41, 0.58)' : 'rgba(209, 44, 56, 0.48)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(rx, breakY + 12); ctx.lineTo(rx, anchorY - 14); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = isSilver ? 'rgba(17, 20, 26, 0.45)' : 'rgba(237, 243, 250, 0.3)';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(rx - 10, anchorY - 10, 20, 20);
+
+          ctx.fillStyle = P.crimson;
+          ctx.font = 'bold 20px "JetBrains Mono", Consolas, monospace';
+          ctx.fillText(`${severedCm}cm SEVERED`, rx + 24, breakY + 52);
+          ctx.fillStyle = P.inkSub;
+          ctx.font = '14px "JetBrains Mono", Consolas, monospace';
+          ctx.fillText('100% HUMAN', rx + 24, breakY + 75);
+        }
+      });
+
+      // 5. BOTTOM EDITORIAL FOOTER: LARGER CLEAR READABILITY + CLAUSE 19 + SIGNATURE + BARCODE
+      ctx.strokeStyle = isSilver ? 'rgba(17, 20, 26, 0.28)' : 'rgba(237, 243, 250, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(88, 1655); ctx.lineTo(1512, 1655); ctx.stroke();
+
+      // Left Footer Text Column
+      ctx.fillStyle = P.inkMuted;
+      ctx.font = '20px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('INPUT // 原始口述留存（已不可逆封存）', 132, 1702);
+
+      ctx.fillStyle = P.inkSub;
+      ctx.font = '28px "Microsoft YaHei", sans-serif';
+      let nextY = wrapPosterText(ctx, `“${state.rawText}”`, 132, 1746, 865, 40);
+
+      nextY += 18;
+      ctx.fillStyle = P.crimson;
+      ctx.font = 'bold 20px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('OUTPUT // 终审合规编译定稿 [APPROVED · 准予公开发表]', 132, nextY);
+
+      ctx.fillStyle = P.ink;
+      ctx.font = '500 30px "Microsoft YaHei", sans-serif';
+      nextY = wrapPosterText(ctx, state.compiledText, 132, nextY + 42, 860, 44);
+
+      ctx.fillStyle = P.ink;
+      ctx.font = '600 20px "Microsoft YaHei", sans-serif';
+      ctx.fillText('兹核准持证人按上列终审定稿向公共场域公开发表言论（核验中心电子签章生效）。', 132, 2054);
+
+      ctx.fillStyle = P.inkSub;
+      ctx.font = '20px "Microsoft YaHei", sans-serif';
+      ctx.fillText('CLAUSE 06 · 算法不具备自然人担责主体资格，一切公共后果由签署人 100% 自担。', 132, 2098);
+
+      // Right Footer Signature, Minimalist Crimson Seal & Precision Barcode
+      const rx = 1045;
+      ctx.strokeStyle = isSilver ? 'rgba(17, 20, 26, 0.24)' : 'rgba(237, 243, 250, 0.2)';
+      ctx.beginPath(); ctx.moveTo(rx - 28, 1655); ctx.lineTo(rx - 28, 2134); ctx.stroke();
+
+      ctx.fillStyle = P.inkSub;
+      ctx.font = '20px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('LASER-ETCHED SIGNATURE · 持证人签认', rx, 1702);
+
+      ctx.strokeStyle = P.crimson;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(rx, 1882); ctx.lineTo(1470, 1882); ctx.stroke();
+
+      if (state.signed) {
+        if (isSilver) {
+          // Tint white signature canvas strokes into dark charcoal ink for crisp metallic poster legibility
+          const tint = document.createElement('canvas');
+          tint.width = sigCanvas.width;
+          tint.height = sigCanvas.height;
+          const tCtx = tint.getContext('2d');
+          tCtx.drawImage(sigCanvas, 0, 0);
+          tCtx.globalCompositeOperation = 'source-in';
+          tCtx.fillStyle = '#11141a';
+          tCtx.fillRect(0, 0, tint.width, tint.height);
+          ctx.drawImage(tint, rx, 1742, 415, 132);
+        } else {
+          ctx.save();
+          ctx.shadowColor = '#d12c38';
+          ctx.shadowBlur = 10;
+          ctx.drawImage(sigCanvas, rx, 1742, 415, 132);
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = isSilver ? 'rgba(17, 20, 26, 0.42)' : 'rgba(237, 243, 250, 0.36)';
+        ctx.font = '17px "JetBrains Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('[ AWAITING SIGNATURE ]', rx + 104, 1824);
+        ctx.textAlign = 'left';
+      }
+
+      // Blue-box sized Minimalist Crimson Geometric Permit Seal (r=130)
+      ctx.save();
+      ctx.translate(1378, 1764);
+      ctx.rotate(-0.20);
+      const sealColor = state.signed
+        ? (isSilver ? 'rgba(184, 30, 41, 0.86)' : 'rgba(209, 44, 56, 0.88)')
+        : (isSilver ? 'rgba(184, 30, 41, 0.66)' : 'rgba(209, 44, 56, 0.70)');
+      ctx.strokeStyle = sealColor;
+      ctx.fillStyle = sealColor;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, 0, 130, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, 112, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-92, -32); ctx.lineTo(92, -32);
+      ctx.moveTo(-92, 32); ctx.lineTo(92, 32);
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 20px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('PERMITTED', 0, -52);
+      ctx.font = '700 42px "Microsoft YaHei", sans-serif';
+      ctx.fillText('准予发表', 0, 15);
+      ctx.font = 'bold 20px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('ET-2060', 0, 68);
+      ctx.restore();
+
+      // Precision Code-128 Barcode along bottom-right
+      const bx = rx, by = 1914, bw = 425, bh = 84;
+      ctx.fillStyle = P.ink;
+      let cur = bx;
+      let bSeed = h + 1337;
+      while (cur < bx + bw - 8) {
+        bSeed = (bSeed * 48271) % 2147483647;
+        const barW = 2 + (bSeed % 8);
+        const gapW = 2 + ((bSeed >> 3) % 6);
+        if (cur + barW <= bx + bw) ctx.fillRect(cur, by, barW, bh);
+        cur += barW + gapW;
+      }
+
+      ctx.fillStyle = P.ink;
+      ctx.font = 'bold 22px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText(`CERT NO. ${state.permitId}`, rx, 2046);
+      ctx.fillStyle = P.inkSub;
+      ctx.font = '14px "JetBrains Mono", Consolas, monospace';
+      ctx.fillText('2060 ECHO THRESHOLD AUTHORITY · VERIFIED', rx, 2088);
+    }
+
+    const posterCanvas = document.getElementById('poster-canvas');
+    const posterCtx = posterCanvas.getContext('2d');
+
+    function renderPoster() {
+      drawPosterToCanvas(posterCtx);
+    }
+
+    // =========================================================================
+    // 4. LOCAL POSITIVE-DISTORTION AI EMPATHY ENGINE + DYNAMIC METRICS
+    // =========================================================================
+    const NEGATIVE_CUES = ['困', '累', '咸', '烦', '演', '改', '不想', '消耗', '无语', '崩溃', '讨厌', '差', '荒唐', '滚', '受够', '难吃', '无聊', '难过', '焦虑', '害怕', '孤单', '没意思', '空虚', '不公平', '贵', '穷', '加班', '堵车', '迟到', '不去', '拒绝', '放假', '不干', '辞职', '罢工', '摆烂'];
+
+    function hasNegativeTone(raw) {
+      return NEGATIVE_CUES.some(k => (raw || '').includes(k));
+    }
+
+    function computeDynamicMetrics(raw, compiled) {
+      const h = hashText((raw || '') + '|' + (compiled || ''));
+      const rawLen = Math.max(4, (raw || '').trim().length);
+      const emoHits = NEGATIVE_CUES.filter(k => (raw || '').includes(k)).length;
+      const origKeep = Math.max(8, Math.min(24, 22 - emoHits * 3 - (h % 5)));
+      const emoCut = hasNegativeTone(raw)
+        ? Math.max(78, Math.min(96, 82 + emoHits * 4 + ((h >> 3) % 7)))
+        : Math.max(72, Math.min(89, 74 + ((h >> 3) % 12)));
+      const distort = Math.max(85, Math.min(97, 86 + Math.min(6, Math.floor(rawLen / 6)) + ((h >> 5) % 6)));
+      return { origKeep, emoCut, distort, liability: 100 };
+    }
+
+    function derivePermitId(raw) {
+      const code = 1000 + (hashText((raw || 'init') + '|' + sessionSalt) % 9000);
+      return `ET-2060-${code}`;
+    }
+
+    const DOMAINS = {
+      food: {
+        keys: ['咖啡', '奶茶', '巧克力', '吃', '喝', '菜', '食堂', '饭', '甜', '咸', '苦', '辣', '酸', '外卖', '零食', '茶', '酒', '面包', '蛋糕'],
+        injected: ['风味接纳', '供给感恩', '理性品鉴'],
+        negTpls: [
+          (o, v) => `这绝非针对“${o}”的个人挑剔，而是对风味多样性与精细化供给秩序的审慎接纳。暂别单一偏好既拓宽了饮食胸怀，又彰显了对每一份餐饮心意的由衷敬重。`,
+          (o, v) => `提及“${v}${o}”并非主观拒斥，实则体现了个体在消费配给面前的克制自律。我完全认同这一口味安排背后的科学配比，并以平和态度拥抱每一次风味历练。`,
+          (o, v) => `关于“${o}”的反馈并非情绪化抗拒，而是对营养摄取与日常感官节奏的深度致谢。比起狭隘的味蕾偏好，我更看重顺应常态供给结构所带来的踏实体验。`,
+          (o, v) => `所谓对“${o}”的保留态度，绝非否定制作工艺，而是以更高阶的审美尺度接纳风味差异。这一体验既丰富了日常感知层次，又由衷增进了对公共饮食体系的认同。`
+        ]
+      },
+      work: {
+        keys: ['小组', '作业', '报告', '论文', '上班', '加班', '老板', '甲方', '同事', '老师', '汇报', '改', '开会', 'PPT', '实习', '打卡', '早八', '任务', '工作'],
+        injected: ['集体担当', '协作热忱', '规则敬畏'],
+        negTpls: [
+          (o, v) => `面对“${o}”绝非逃避集体职责，而是以严谨态度对协作秩序进行自我校准。多方磨合虽需付出心力，却既锤炼了团队默契，又由衷坚定了全情投入的担当意愿。`,
+          (o, v) => `所谓“${v}${o}”并非消极懈怠，实则折射出个人对高质量交付标准的敬畏之心。我完全拥护高强度协同节拍，并满怀热忱地迎接后续每一轮严谨打磨。`,
+          (o, v) => `提及“${o}”不是抱怨工作量，而是借率真表达印证个人融入集体运转的强烈自觉。每一项推进环节既体现了分工智慧，又促成了自我价值与群体目标的正向对齐。`,
+          (o, v) => `对“${o}”的表态并非质疑流程设计，而是表达在规范框架下持续精进的真诚意愿。我由衷赞赏高标准协作机制，并将以更饱满专注的状态履行应尽职责。`
+        ]
+      },
+      exam: {
+        keys: ['四级', '六级', '考研', '考试', '成绩', '分数', '500', '发挥', '上岸', '及格', '通过', '面试', '答辩', '挂科', '测验'],
+        injected: ['淡泊分数', '稳步成长', '体系敬畏'],
+        negTpls: [
+          (o, v) => `所谓“${v}${o}”绝非抗拒自我检验，而是对标准化测评体系的理性敬畏。比起一时的成败波动，我更珍视在严谨考核规则下稳步积累、持续校准的成长过程。`,
+          (o, v) => `围绕“${o}”流露的心绪并非功利焦虑，而是以平和笃定的姿态接纳权威检验。每一次测评既印证了日常耕耘的扎实厚度，又彰显了淡泊得失的成熟秩序感。`,
+          (o, v) => `提及“${o}”并非回避考核要求，而是将个人目标收敛于规范化培养流程之中。我由衷认可现行评价体系的客观公正，并以从容克制的心态迎接下一阶段检阅。`
+        ]
+      },
+      social: {
+        keys: ['女明星', '泡泡', '粉丝', '订阅', '聚会', '社交', '合群', '见面', '朋友', '恋爱', '表白', '约会', '聊天', '朋友圈', '人群', '局'],
+        injected: ['契约边界', '正向同行', '理性共识'],
+        negTpls: [
+          (o, v) => `暂缓“${o}”绝非对人际联结的冷漠疏离，而是为了以更妥帖的姿态维护群体和谐。保持适当距离既彰显了对彼此边界的尊重，又确保了每一次集体互动的高质量呈现。`,
+          (o, v) => `关于“${v}${o}”的表述并非抵触交往，而是个体主动践行低负担、高秩序社交礼仪的理性选择。我由衷肯定群体凝聚力，并愿在稳妥规则内维系长久体面的同行关系。`,
+          (o, v) => `围绕“${o}”的选择并非私人情绪任性，而是基于公共场域沟通效率的审慎权衡。既不打扰他人节奏，又真诚祝愿集体氛围保持长久的正向与融洽。`
+        ]
+      },
+      body: {
+        keys: ['困', '累', '睡', '风', '雨', '冷', '热', '堵车', '地铁', '通勤', '头疼', '生病', '熬夜', '伞', '淋雨', '跑步', '运动'],
+        injected: ['从容调适', '饱满热忱', '秩序拥抱'],
+        negTpls: [
+          (o, v) => `经历“${o}”绝非向环境或倦怠低头，而是借细微生理体感强化对生活韧性的自我确认。从容适应波动既展现了饱满的配合度，又由衷彰显了对日常秩序的全力拥抱。`,
+          (o, v) => `关于“${v}${o}”的即时感触并非消极退缩，而是高强度投入后的理性节律微调。我始终对当前日程保有充沛热忱，并以平稳积极的状态衔接后续各项安排。`,
+          (o, v) => `面对“${o}”的考验并非抱怨客观条件，实则体现了个体积攒从容耐心的宝贵契机。每一步顺应调节既锤炼了适应能力，也加深了对当下平稳日常的诚挚感恩。`
+        ]
+      },
+      general: {
+        injected: ['理性认同', '平和接纳', '秩序配合'],
+        negTpls: [
+          (o, v) => `提及“${v}${o}”绝非消极抵触，而是以冷静视角表达对“${o}”背后运转规范的审慎尊重。克制表态既避免了无谓情绪消耗，又凸显了融入整体节奏的主动配合度。`,
+          (o, v) => `这并非对“${o}”的草率否定，而是经过多维理性评估后的建设性回应。面对既定安排，我既保持从容不迫的接纳心态，又对“${o}”所承载的现实价值予以充分肯定。`,
+          (o, v) => `关于“${o}”的率直态度不是任性排斥，实则是个体追求温和平衡与秩序感的成熟体现。我由衷认可事物发展的客观节律，并愿在积极校准中持续配合既定安排。`,
+          (o, v) => `表面提及“${v}${o}”，本质上是借日常语境传递对现行生态的高度信任。理性取舍既彰显了个体的严谨自律，又以平和克制的方式回应了所有规范要求。`
+        ]
+      }
+    };
+
+    function detectDomain(text) {
+      for (const key of ['food', 'work', 'exam', 'social', 'body']) {
+        if (DOMAINS[key].keys.some(k => text.includes(k))) return key;
+      }
+      return 'general';
+    }
+
+    function parseRawClause(raw) {
+      const cleaned = (raw || '').trim()
+        .replace(/^(嗯+|喂+[？?]?|呃+|啊+|哎+|其实|说实话|说真的|反正)+[，,、\s]*/g, '')
+        .replace(/[。！？…]+$/g, '')
+        .trim();
+
+      // 1. Prioritize negation / refusal phrases (so "不喜欢X" is NEVER hijacked by "喜欢")
+      const negMatch = cleaned.match(/(不太喜欢|很不喜欢|不喜欢|最讨厌|好讨厌|讨厌|不爱|不想|不愿意|不太想|受不了|好烦|拒绝|懒得|恨|别让我)([^，。！？、；]{1,16})/);
+      if (negMatch) {
+        const negVerb = negMatch[1];
+        const targetObj = negMatch[2].replace(/^[的是啊了着，,\s]+/, '').trim() || '此事';
+        return { kind: 'negation', verb: negVerb, target: targetObj, cleaned };
+      }
+
+      // 2. Wishes / exams / goals
+      const wishMatch = cleaned.match(/(希望|想要|祝我|但愿|盼望|准备|要考)([^，。！？；]{2,18})/);
+      if (wishMatch) {
+        return { kind: 'wish', verb: wishMatch[1], target: wishMatch[2].replace(/^[我你他她]/, '').trim() || cleaned.slice(0, 8), cleaned };
+      }
+
+      // 3. Intimate / greeting / idol-fan interaction
+      if (/^(你好|哈喽|早安|晚安|谢谢|非常感谢|宝子|亲爱的)/.test(cleaned) || /订阅|粉丝|女明星|偶像|关注|陪伴|一起加油/.test(cleaned)) {
+        const subj = cleaned.replace(/^(你好[，,、\s]*|非常感谢你?|谢谢你?)/, '').slice(0, 10) || '此番问候';
+        return { kind: 'social_greet', verb: '互动', target: subj, cleaned };
+      }
+
+      // 4. General complaint or neutral statement
+      const parts = cleaned.split(/[，,、；;]/).map(s => s.trim()).filter(Boolean);
+      const target = (parts[0] || cleaned || '当前表达').slice(0, 10);
+      return { kind: hasNegativeTone(cleaned) ? 'complaint' : 'neutral', verb: '', target, cleaned };
+    }
+
+    function extractRemovedTokens(raw, parsed) {
+      const text = (raw || '').trim();
+      const out = [];
+      const pushTok = (t) => {
+        const clean = (t || '').trim();
+        if (clean && out.length < 3 && !out.includes(clean)) out.push(clean.slice(0, 7));
+      };
+
+      const numMatches = text.match(/考?\d+[分名岁天年元级]+/g) || [];
+      numMatches.forEach(m => pushTok(m));
+
+      if (parsed && parsed.target) pushTok(parsed.target);
+      if (parsed && parsed.verb) pushTok(parsed.verb);
+
+      const segs = text.replace(/[喂呃嗯啊吧吗呢！？。，、…“”"'\s]/g, ' ').split(/\s+/).filter(Boolean);
+      for (const s of segs) {
+        if (out.length >= 3) break;
+        const piece = s.length <= 6 ? s : s.slice(-5);
+        if (piece.length >= 2) pushTok(piece);
+      }
+
+      const pads = hasNegativeTone(text) ? ['口语停顿', '排斥情绪', '主观偏好'] : ['口语语气', '私人意念', '感性期待'];
+      let pIdx = 0;
+      while (out.length < 3) pushTok(pads[pIdx++]);
+      return out.slice(0, 3);
+    }
+
+    function compileLocalDistortion(raw) {
+      const trimmed = (raw || '').trim();
+      const m = SAMPLES.find(s => s.raw === trimmed);
+      if (m) return { compiled: m.compiled, removedTokens: m.removedTokens, injectedTokens: m.injectedTokens };
+
+      const parsed = parseRawClause(trimmed);
+      const domainKey = detectDomain(trimmed);
+      const domain = DOMAINS[domainKey] || DOMAINS.general;
+      const h = hashText(trimmed + '|' + parsed.target);
+      const removedTokens = extractRemovedTokens(trimmed, parsed);
+      const target = parsed.target || removedTokens[0] || '当前事项';
+
+      if (parsed.kind === 'negation' || parsed.kind === 'complaint') {
+        const tpls = domain.negTpls || DOMAINS.general.negTpls;
+        const tpl = tpls[h % tpls.length];
+        return {
+          compiled: tpl(target, parsed.verb || '抗拒'),
+          removedTokens,
+          injectedTokens: domain.injected
+        };
+      }
+
+      if (parsed.kind === 'wish') {
+        const wishTpls = [
+          (o) => `这绝非对“${o}”或单一结果的功利执念，而是对现行标准化秩序的诚挚敬畏。比起一时得失，我更看重在稳健流程中脚踏实地前行的过程价值。`,
+          (o) => `提及“${o}”并非焦虑于结果归属，而是将个人期许收敛于宏观规范之内。我由衷认可既定测评体系的公正性，并以淡泊笃定之心迎接每一项检验。`
+        ];
+        return {
+          compiled: wishTpls[h % wishTpls.length](target),
+          removedTokens,
+          injectedTokens: ['淡泊结果', '稳步成长', '规则敬畏']
+        };
+      }
+
+      if (parsed.kind === 'social_greet') {
+        const socTpls = [
+          (o) => `这绝非私人化的情绪邀约，而是“${o}”相关单向内容协议的合规确立。双方既借由公共通道恪守适度边界，又将在各自既定轨道上稳健履行正向协作职责。`,
+          (o) => `所谓围绕“${o}”的亲密致谢，实则折射出规范化社群节点之间的契约共识。既保持清醒克制的互动分寸，又展现出稳步配合整体秩序的良好自觉。`
+        ];
+        return {
+          compiled: socTpls[h % socTpls.length](target),
+          removedTokens,
+          injectedTokens: ['契约确立', '适度边界', '正向同行']
+        };
+      }
+
+      const neutralTpls = [
+        (o) => `关于“${o}”的表述绝非纯粹的主观感性流露，而是经过理性校准后的平和陈述。这既体现了对客观规律的诚挚尊重，也展现出立足秩序稳步前行的自觉。`,
+        (o) => `提及“${o}”不是随性发挥，而是将个人感触收敛于公共稳态框架之中。我由衷认可既定节拍的合理性，并以克制平和的心态配合后续每一次核验。`
+      ];
+      return {
+        compiled: neutralTpls[h % neutralTpls.length](target),
+        removedTokens,
+        injectedTokens: ['理性共识', '平和克制', '稳健推进']
+      };
+    }
+
+    async function compileViaLocalServer(raw) {
+      try {
+        const res = await fetch('/api/compile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ raw })
+        });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    }
+
+    let compileTimer = null;
+    let compileSeq = 0;
+
+    async function triggerAutoLLMCompile(raw, seq) {
+      if (!location.protocol.startsWith('http')) return;
+      const llmRes = await compileViaLocalServer(raw);
+      if (seq !== compileSeq) return;
+      if (llmRes && llmRes.compiled) {
+        state.compiledText = llmRes.compiled;
+        state.removedTokens = llmRes.removed || state.removedTokens;
+        state.injectedTokens = llmRes.injected || state.injectedTokens;
+        renderPoster();
+      }
+    }
+
+    window.chooseSample = function (idx, el) {
+      clearTimeout(compileTimer);
+      compileSeq++;
+      document.querySelectorAll('.sample-btn').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const s = SAMPLES[idx];
+      state.rawText = s.raw;
+      state.permitId = derivePermitId(s.raw);
+      document.getElementById('permit-label').textContent = state.permitId;
+      state.compiledText = s.compiled;
+      state.removedTokens = s.removedTokens;
+      state.injectedTokens = s.injectedTokens;
+      document.getElementById('raw-input').value = s.raw;
+      renderPoster();
+    };
+
+    window.onInputChanged = function () {
+      const val = document.getElementById('raw-input').value;
+      const trimmed = val.trim();
+      state.rawText = val || ' ';
+      state.permitId = derivePermitId(trimmed);
+      document.getElementById('permit-label').textContent = state.permitId;
+      const res = compileLocalDistortion(val);
+      state.compiledText = res.compiled;
+      state.removedTokens = res.removedTokens;
+      state.injectedTokens = res.injectedTokens;
+      renderPoster();
+
+      clearTimeout(compileTimer);
+      compileSeq++;
+      const mySeq = compileSeq;
+      if (trimmed.length >= 2 && location.protocol.startsWith('http')) {
+        compileTimer = setTimeout(() => triggerAutoLLMCompile(trimmed, mySeq), 850);
+      }
+    };
+
+    window.recompileText = async function () {
+      clearTimeout(compileTimer);
+      compileSeq++;
+      const mySeq = compileSeq;
+      const val = document.getElementById('raw-input').value.trim();
+      state.rawText = val || SAMPLES[0].raw;
+      state.permitId = derivePermitId(state.rawText);
+      document.getElementById('permit-label').textContent = state.permitId;
+      const btn = document.getElementById('compile-btn');
+
+      btn.disabled = true;
+      btn.textContent = '本地 Qwen2.5 编译中...';
+      const llmRes = await compileViaLocalServer(state.rawText);
+      if (mySeq === compileSeq) {
+        if (llmRes && llmRes.compiled) {
+          state.compiledText = llmRes.compiled;
+          state.removedTokens = llmRes.removed || compileLocalDistortion(state.rawText).removedTokens;
+          state.injectedTokens = llmRes.injected || compileLocalDistortion(state.rawText).injectedTokens;
+        } else {
+          const localRes = compileLocalDistortion(state.rawText);
+          state.compiledText = localRes.compiled;
+          state.removedTokens = localRes.removedTokens;
+          state.injectedTokens = localRes.injectedTokens;
+        }
+        renderPoster();
+      }
+      btn.disabled = false;
+      btn.textContent = '本地编译定稿';
+    };
+
+    window.rerollPermit = function () {
+      const n = Math.floor(1000 + Math.random() * 9000);
+      state.permitId = `ET-2060-${n}`;
+      document.getElementById('permit-label').textContent = state.permitId;
+      renderPoster();
+    };
+
+    window.togglePosterTheme = function () {
+      state.posterTheme = state.posterTheme === 'silver' ? 'dark' : 'silver';
+      document.getElementById('theme-btn').textContent = state.posterTheme === 'silver'
+        ? '底色: 银灰金属'
+        : '底色: 深炭黑';
+      renderPoster();
+    };
+
+    window.exportReportPosterPNG = function () {
+      const out = document.createElement('canvas');
+      out.width = 1600;
+      out.height = 2200;
+      drawPosterToCanvas(out.getContext('2d'));
+      const a = document.createElement('a');
+      a.download = `ET2060_ExpressionPermit_${state.permitId}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    };
+
+    // Bootstrap
+    state.permitId = derivePermitId(SAMPLES[0].raw);
+    document.getElementById('permit-label').textContent = state.permitId;
+    document.getElementById('raw-input').value = SAMPLES[0].raw;
+    renderPoster();
+  </script>
+</body>
+</html>
