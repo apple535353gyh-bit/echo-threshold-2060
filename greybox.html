@@ -1010,7 +1010,7 @@
     addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],3.4,true);
     const soundExitAngle=-.90;
     const soundExitPoint=[R02.x+R02.r*Math.cos(soundExitAngle),R02.z+R02.r*Math.sin(soundExitAngle)];
-    const soundPassage=addCorridor([soundExitPoint,[14.1,2.8],[16.4,1.55],[18.35,-.15],[19.05,-2.35],[17.9,-4.35],[14.6,-5.04]],3.4,true);
+    const soundPassage=addCorridor([soundExitPoint,[14.0,2.8],[16.0,1.55],[17.45,-.15],[18.0,-2.35],[17.2,-4.35],[14.6,-5.04]],3.4,true);
     const soundCurve=new THREE.CatmullRomCurve3(soundPassage.map(p=>new THREE.Vector3(p.x,0,p.z)),false,'catmullrom',.22);
     // Curved voice archive wall: staggered transparent specimen plates with a real waveform texture.
     for(let i=0;i<soundPassage.length-10;i+=15){
