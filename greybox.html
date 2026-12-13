@@ -199,7 +199,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = .94;
+    renderer.toneMappingExposure = 1.02;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x080b0e);
@@ -237,7 +237,7 @@
     }
 
     function makeSurfaceMaps(kind) {
-      const size = 512;
+      const size = 768;
       const colorCanvas = document.createElement('canvas'); colorCanvas.width = colorCanvas.height = size;
       const heightCanvas = document.createElement('canvas'); heightCanvas.width = heightCanvas.height = size;
       const roughCanvas = document.createElement('canvas'); roughCanvas.width = roughCanvas.height = size;
@@ -320,28 +320,28 @@
     const floorMaps = bindSurfaceMaps(stoneMaps, 4.6, 4.6);
     const detailMaps = bindSurfaceMaps(metalMaps, 1.25, 1.15);
 
-    const hemi = new THREE.HemisphereLight(0xdce3e8, 0x151a1e, .54);
+    const hemi = new THREE.HemisphereLight(0xdce3e8, 0x151a1e, .66);
     scene.add(hemi);
-    const keyLight = new THREE.DirectionalLight(0xe7edf0, 1.55);
+    const keyLight = new THREE.DirectionalLight(0xe7edf0, 1.72);
     keyLight.position.set(-12, 22, 18); keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.left = -35; keyLight.shadow.camera.right = 35;
     keyLight.shadow.camera.top = 35; keyLight.shadow.camera.bottom = -35;
     keyLight.shadow.bias = -.00015; keyLight.shadow.normalBias = .035; keyLight.shadow.radius = 3;
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x89939a, .28);
+    const fillLight = new THREE.DirectionalLight(0x89939a, .40);
     fillLight.position.set(18, 10, -18); scene.add(fillLight);
-    const rimLight = new THREE.DirectionalLight(0xb5c1c7, .34);
+    const rimLight = new THREE.DirectionalLight(0xb5c1c7, .44);
     rimLight.position.set(10, 8, -24); scene.add(rimLight);
 
     const mats = {
-      floor: new THREE.MeshStandardMaterial({ color: 0x1c2226, ...floorMaps, roughness: .31, metalness: .22, bumpScale: .022, envMapIntensity: .88 }),
-      floorAlt: new THREE.MeshStandardMaterial({ color: 0x252c30, ...floorMaps, roughness: .34, metalness: .18, bumpScale: .02, envMapIntensity: .82 }),
-      wall: new THREE.MeshStandardMaterial({ color: 0x343c41, ...wallMaps, roughness: .82, metalness: .075, bumpScale: .028, envMapIntensity: .55, side: THREE.DoubleSide }),
-      wallDark: new THREE.MeshStandardMaterial({ color: 0x191f23, ...wallMaps, roughness: .78, metalness: .12, bumpScale: .026, envMapIntensity: .62, side: THREE.DoubleSide }),
-      trim: new THREE.MeshStandardMaterial({ color: 0xa7b1b7, ...detailMaps, roughness: .27, metalness: .78, bumpScale: .008, envMapIntensity: 1.12 }),
-      feature: new THREE.MeshStandardMaterial({ color: 0x5d676d, ...detailMaps, roughness: .34, metalness: .66, bumpScale: .012, envMapIntensity: .92 }),
-      featureDark: new THREE.MeshStandardMaterial({ color: 0x252c31, ...detailMaps, roughness: .31, metalness: .76, bumpScale: .012, envMapIntensity: .95 }),
+      floor: new THREE.MeshStandardMaterial({ color: 0x22292e, ...floorMaps, roughness: .48, metalness: .09, bumpScale: .032, envMapIntensity: .68 }),
+      floorAlt: new THREE.MeshStandardMaterial({ color: 0x2a3237, ...floorMaps, roughness: .46, metalness: .10, bumpScale: .03, envMapIntensity: .72 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0x3a444a, ...wallMaps, roughness: .88, metalness: .035, bumpScale: .042, envMapIntensity: .42, side: THREE.DoubleSide }),
+      wallDark: new THREE.MeshStandardMaterial({ color: 0x252d32, ...wallMaps, roughness: .86, metalness: .045, bumpScale: .038, envMapIntensity: .48, side: THREE.DoubleSide }),
+      trim: new THREE.MeshStandardMaterial({ color: 0xa7b1b7, ...detailMaps, roughness: .36, metalness: .62, bumpScale: .012, envMapIntensity: .92 }),
+      feature: new THREE.MeshStandardMaterial({ color: 0x626d73, ...detailMaps, roughness: .42, metalness: .48, bumpScale: .018, envMapIntensity: .78 }),
+      featureDark: new THREE.MeshStandardMaterial({ color: 0x2b3338, ...detailMaps, roughness: .44, metalness: .52, bumpScale: .018, envMapIntensity: .76 }),
       red: new THREE.MeshStandardMaterial({ color: 0x741f29, roughness: .42, metalness: .34, emissive: 0x18070a, emissiveIntensity: .18 }),
       ceiling: new THREE.MeshStandardMaterial({ color: 0x171d21, roughness: .56, metalness: .24, side: THREE.DoubleSide, transparent: true, opacity: .92 }),
       pit: new THREE.MeshStandardMaterial({ color: 0x11171b, ...floorMaps, roughness: .30, metalness: .42, bumpScale: .018, envMapIntensity: .9 }),
@@ -350,8 +350,8 @@
       glass: new THREE.MeshPhysicalMaterial({ color: 0xa5b5bd, roughness: .11, metalness: .04, transmission: .72, thickness: .16, ior: 1.48, clearcoat: 1, clearcoatRoughness: .1, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.15 }),
       glowWhite: new THREE.MeshBasicMaterial({ color: 0xb9c7ce }),
       glowRed: new THREE.MeshBasicMaterial({ color: 0x8c2933 }),
-      black: new THREE.MeshStandardMaterial({ color: 0x101519, ...detailMaps, roughness: .23, metalness: .76, bumpScale: .01, envMapIntensity: 1.15 }),
-      cable: new THREE.MeshStandardMaterial({ color: 0x1a2024, ...detailMaps, roughness: .32, metalness: .84, bumpScale: .008, envMapIntensity: 1.05 })
+      black: new THREE.MeshStandardMaterial({ color: 0x11171b, ...detailMaps, roughness: .34, metalness: .58, bumpScale: .014, envMapIntensity: .88 }),
+      cable: new THREE.MeshStandardMaterial({ color: 0x1a2024, ...detailMaps, roughness: .40, metalness: .68, bumpScale: .012, envMapIntensity: .82 })
     };
     const world = new THREE.Group(); scene.add(world);
     const ceilingGroup = new THREE.Group(); scene.add(ceilingGroup);
@@ -439,7 +439,7 @@
         else { addWall(x,zMin,x,op[0]); addWall(x,op[1],x,zMax); }
       }
     }
-    function addCorridor(points,width=2.45,withGuide=true) {
+    function addCorridor(points,width=3.4,withGuide=true) {
       const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.22);
       const samples=curve.getPoints(Math.max(28,points.length*12));
       const left=[],right=[];
@@ -600,8 +600,8 @@
     // not at the room centroid, so the camera never starts inside the central exhibit placeholder.
     // 01 — VOICE REGISTRATION: a dark intake chamber with a suspended curved optical membrane.
     const R01={x:-13.0,z:11.8};
-    addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.45,13.15],east:[10.45,13.15]});
-    addCorridor([[-19.2,11.8],[-17.1,11.8]],2.7,false);
+    addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.1,13.5],east:[10.1,13.5]});
+    addCorridor([[-19.2,11.8],[-17.1,11.8]],3.4,false);
     // Concrete wall joints: deep shadow reveals, not decorative bars.
     for(let x=-16.65;x<-9.25;x+=1.62){
       addBox(world,.018,4.02,.022,mats.featureDark,x,2.08,7.735,{castShadow:false});
@@ -644,13 +644,17 @@
     registrationCtx.textAlign='right';registrationCtx.fillText('[ HOLD TO SPEAK ]',1728,585);registrationCtx.textAlign='left';
     const registrationTexture=new THREE.CanvasTexture(registrationCanvas);
     registrationTexture.colorSpace=THREE.SRGBColorSpace;
-    // The curved screen is viewed from the outside of its arc; reverse U so the front-facing text reads normally.
-    registrationTexture.wrapS=THREE.RepeatWrapping;
-    registrationTexture.repeat.x=-1;
-    registrationTexture.offset.x=1;
     registrationTexture.needsUpdate=true;
-    const displayDataMat=new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.93,side:THREE.DoubleSide,depthWrite:false});
-    addCurvedPanel(world,displayCx,R01.z,displayRadius-.035,displayA0,displayA1,1.46,3.98,displayDataMat,96,{castShadow:false});
+    // Separate front/back surfaces carry opposite UV orientations so both sides read normally.
+    const registrationFrontTexture=registrationTexture.clone();
+    registrationFrontTexture.wrapS=THREE.RepeatWrapping;
+    registrationFrontTexture.repeat.x=-1;
+    registrationFrontTexture.offset.x=1;
+    registrationFrontTexture.needsUpdate=true;
+    const displayBackMat=new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.93,side:THREE.BackSide,depthWrite:false});
+    const displayFrontMat=new THREE.MeshBasicMaterial({map:registrationFrontTexture,transparent:true,opacity:.93,side:THREE.FrontSide,depthWrite:false});
+    addCurvedPanel(world,displayCx,R01.z,displayRadius-.035,displayA0,displayA1,1.46,3.98,displayBackMat,96,{castShadow:false});
+    addCurvedPanel(world,displayCx,R01.z,displayRadius+.035,displayA0,displayA1,1.46,3.98,displayFrontMat,96,{castShadow:false});
     const arcPoints=(radius,y)=>{const a=[];for(let i=0;i<=96;i++){const t=i/96,ang=displayA0+(displayA1-displayA0)*t;a.push([displayCx+radius*Math.cos(ang),y,R01.z+radius*Math.sin(ang)]);}return a;};
     addTubeLine(world,arcPoints(displayRadius+.025,4.04),.012,mats.trim,160);
     addTubeLine(world,arcPoints(displayRadius+.025,1.40),.009,mats.trim,160);
@@ -677,7 +681,7 @@
     // The outer walking ring remains at datum 0; the central listening well descends in five shallow steps.
     const pitBase=new THREE.Mesh(new THREE.CylinderGeometry(5.93,5.93,.16,112),mats.pit);
     pitBase.position.set(R02.x,-1.10,R02.z);pitBase.receiveShadow=true;world.add(pitBase);
-    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.22},{center:-Math.PI/2,half:.24}],mats.wallDark);
+    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.26},{center:-Math.PI/2,half:.27}],mats.wallDark);
 
     const stepBands=[
       {inner:5.02,outer:5.92,y:-.12,r:5.02},
@@ -703,10 +707,10 @@
     centerDeckLip.rotation.x=-Math.PI/2;centerDeckLip.position.set(R02.x,-.77,R02.z);world.add(centerDeckLip);
 
     // Narrow raised bridge follows the storyboard's straight approach from the west entrance to the suspended exhibit.
-    addBox(world,7.15,.16,2.05,mats.featureDark,R02.x-2.72,.105,R02.z);
-    addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z-1.00,{castShadow:false});
-    addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z+1.00,{castShadow:false});
-    addBox(world,1.65,.08,1.92,mats.pit,R02.x-5.35,.04,R02.z);
+    addBox(world,7.15,.16,2.85,mats.featureDark,R02.x-2.72,.105,R02.z);
+    addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z-1.40,{castShadow:false});
+    addBox(world,7.08,.035,.055,mats.glowWhite,R02.x-2.72,.205,R02.z+1.40,{castShadow:false});
+    addBox(world,1.65,.08,2.75,mats.pit,R02.x-5.35,.04,R02.z);
 
     // Tall acoustic chamber: deep mineral wall panels, horizontal shadow reveals and vertical steel ribs.
     addArcBand(R02.x,R02.z,6.88,.48,.34,mats.featureDark,112);
@@ -845,7 +849,7 @@
 
     // 03 — CONVERGENCE ZONE: suspended metal rods form a decaying waveform, cut by the 65% red datum.
     const R03={x:11.25,z:-9.48};
-    addRectRoom(3.72,18.8,-13.48,-5.04,{north:[13.35,15.9],west:[-10.32,-7.87]});
+    addRectRoom(3.72,18.8,-13.48,-5.04,{north:[12.9,16.3],west:[-10.8,-7.4]});
     // Architectural wall cassettes: large dark mineral panels separated by recessed hairline joints.
     for(let x=4.2;x<18.3;x+=2.12){
       addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-13.34,{castShadow:false});
@@ -943,15 +947,15 @@
     // Three connecting passages preserve the order and relative placement of the supplied plan: 01 → 02 → 03 → 04.
     // The west-side opening of 02 receives the first passage; its south-east opening feeds 03.
     // 03's west opening feeds the large circular 04 hall, whose west opening is the final OUT.
-    addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],2.45,true);
-    const soundPassage=addCorridor([[8.6,2.04],[8.65,.75],[9.8,-.25],[12.2,-1.2],[14.1,-2.55],[14.6,-5.04]],2.45,true);
+    addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],3.4,true);
+    const soundPassage=addCorridor([[8.6,2.04],[8.65,.75],[9.8,-.25],[12.2,-1.2],[14.1,-2.55],[14.6,-5.04]],3.4,true);
     const soundCurve=new THREE.CatmullRomCurve3(soundPassage.map(p=>new THREE.Vector3(p.x,0,p.z)),false,'catmullrom',.22);
     // Curved voice archive wall: staggered transparent specimen plates with a real waveform texture.
     for(let i=0;i<soundPassage.length-10;i+=15){
       const p=soundPassage[i];
       const tangent=(i===0?soundPassage[i+1].clone().sub(p):soundPassage[i+1].clone().sub(soundPassage[i-1])).normalize();
       const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
-      const pos=p.clone().addScaledVector(normal,1.12);pos.y=2.25;
+      const pos=p.clone().addScaledVector(normal,1.58);pos.y=2.25;
       const angle=-Math.atan2(tangent.z,tangent.x)+Math.PI;
       const backing=new THREE.Mesh(new THREE.BoxGeometry(1.72,.66,.11),mats.featureDark);
       backing.position.copy(pos);backing.rotation.y=angle;world.add(backing);
@@ -983,23 +987,23 @@
     const streamMat=new THREE.PointsMaterial({size:.031,map:glowTexture,transparent:true,opacity:.48,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
     const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
     animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
-    const responsibilityPassage=addCorridor([[3.72,-9.1],[2.55,-9.1],[1.25,-9.1],[.12,-9.1]],2.45,true);
-    addCorridor([[-17.8,-3.68],[-19.5,-3.68]],2.65,false);
+    const responsibilityPassage=addCorridor([[3.72,-9.1],[2.55,-9.1],[1.25,-9.1],[.12,-9.1]],3.4,true);
+    addCorridor([[-17.8,-3.68],[-19.5,-3.68]],3.4,false);
     // The 03→04 threshold is a straight bridge aligned with the south-east portal of hall 04.
-    addChamferedBox(world,3.48,.12,1.58,mats.featureDark,1.92,.08,-9.1,.055,{castShadow:false});
-    addTubeLine(world,[[3.58,.16,-9.82],[.22,.16,-9.82]],.018,mats.trim,64);
-    addTubeLine(world,[[3.58,.16,-8.38],[.22,.16,-8.38]],.018,mats.trim,64);
+    addChamferedBox(world,3.48,.12,3.08,mats.featureDark,1.92,.08,-9.1,.055,{castShadow:false});
+    addTubeLine(world,[[3.58,.16,-10.62],[.22,.16,-10.62]],.018,mats.trim,64);
+    addTubeLine(world,[[3.58,.16,-7.58],[.22,.16,-7.58]],.018,mats.trim,64);
     // Four responsibility cables are suspended along the bridge; the fourth is visibly severed.
     [2.85,1.95,1.05,.15].forEach((x,i)=>addCable(x,-9.1,i===3));
     addBox(world,3.55,.045,.44,mats.black,1.92,4.16,-9.1,{castShadow:false});
     addBox(world,3.34,.025,.25,mats.glowWhite,1.92,4.20,-9.1,{castShadow:false});
-    addTubeLine(world,[[2.85,.075,-10.18],[.22,.075,-10.18]],.012,mats.glowWhite,32);
-    addTubeLine(world,[[2.85,.075,-8.02],[.22,.075,-8.02]],.012,mats.glowWhite,32);
-    addTubeLine(world,[[1.05,.06,-10.2],[1.05,.06,-8.0]],.012,mats.glowRed,24);
+    addTubeLine(world,[[2.85,.075,-10.58],[.22,.075,-10.58]],.012,mats.glowWhite,32);
+    addTubeLine(world,[[2.85,.075,-7.62],[.22,.075,-7.62]],.012,mats.glowWhite,32);
+    addTubeLine(world,[[1.05,.06,-10.58],[1.05,.06,-7.62]],.012,mats.glowRed,24);
     for(let i=0;i<4;i++){
       const x=2.85-i*.9;
-      addBox(world,.035,2.2,.045,mats.glowWhite,x,2.2,-10.25,{castShadow:false});
-      addBox(world,.035,2.2,.045,mats.glowWhite,x,2.2,-7.95,{castShadow:false});
+      addBox(world,.035,2.2,.045,mats.glowWhite,x,2.2,-10.58,{castShadow:false});
+      addBox(world,.035,2.2,.045,mats.glowWhite,x,2.2,-7.62,{castShadow:false});
     }
     for(let i=10;i<responsibilityPassage.length-8;i+=12){
       const p=responsibilityPassage[i];
@@ -1013,7 +1017,10 @@
       const p=soundPassage[i];
       const t=i/soundPassage.length;
       const h=.78+Math.abs(Math.sin(t*Math.PI*3.2))*1.12;
-      const fin=addBox(world,.075,h,.075,mats.featureDark,p.x+.92,h/2+.06,p.z,{castShadow:true});
+      const tangent=soundPassage[Math.min(i+1,soundPassage.length-1)].clone().sub(soundPassage[Math.max(0,i-1)]).normalize();
+      const normal=new THREE.Vector3(-tangent.z,0,tangent.x);
+      const finPos=p.clone().addScaledVector(normal,1.58);
+      const fin=addBox(world,.075,h,.075,mats.featureDark,finPos.x,h/2+.06,finPos.z,{castShadow:true});
       fin.rotation.y=.12*Math.sin(t*Math.PI*2);
     }
 
@@ -1028,10 +1035,10 @@
     ceilingGroup.visible=false;
 
     // Low-profile entrance / exit markers.
-    addBox(world,.16,2.5,.16,mats.red,-19.35,1.25,10.45);
-    addBox(world,.16,2.5,.16,mats.red,-19.35,1.25,13.15);
-    addBox(world,.16,2.5,.16,mats.trim,-19.55,1.25,-5.0);
-    addBox(world,.16,2.5,.16,mats.trim,-19.55,1.25,-2.36);
+    addBox(world,.16,2.5,.16,mats.red,-19.35,1.25,10.1);
+    addBox(world,.16,2.5,.16,mats.red,-19.35,1.25,13.5);
+    addBox(world,.16,2.5,.16,mats.trim,-19.55,1.25,-5.38);
+    addBox(world,.16,2.5,.16,mats.trim,-19.55,1.25,-1.98);
 
     const roomPos=[
       {x:-18.6,z:11.8,yaw:-Math.PI/2,pitch:0,name:'认知登记站',en:'01 / VOICE REGISTRATION'},
