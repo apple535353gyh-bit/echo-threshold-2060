@@ -180,10 +180,10 @@
           panel.style.cssText = 'position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));padding:22px 24px;background:rgba(8,11,14,.97);border:1px solid rgba(181,31,43,.75);color:#e4e9ec;font:12px/1.8 monospace;white-space:pre-wrap;box-shadow:0 20px 80px #000';
           document.body.appendChild(panel);
         }
-        panel.textContent = 'ET-2060 / 3D ENGINE ERROR\\n空间引擎启动时遇到问题。请刷新页面后重试。\\n\\n' + String(message).slice(0,900);
+        panel.textContent = 'ET-2060 / 3D ENGINE ERROR\\n空间引擎启动时遇到问题。\\n\\n' + (message && message.stack ? String(message.stack) : String(message)).slice(0,1600);
       };
       window.addEventListener('error', e => {
-        if (e.message || e.error) report(e.message || e.error);
+        if (e.message || e.error) report(e.error || e.message);
       });
       window.addEventListener('unhandledrejection', e => report(e.reason?.message || e.reason || 'Unknown module error'));
     })();
@@ -363,11 +363,17 @@
     const wallHeight = 4.25;
     const wallThickness = .24;
 
+    function attachToScene(target, mesh, source) {
+      const destination = target && typeof target.add === 'function' ? target : world;
+      if (destination !== target) console.error('[ET-2060] Invalid scene parent in ' + source, target);
+      destination.add(mesh);
+      return mesh;
+    }
     function addBox(parent, w, h, d, material, x, y, z, opts={}) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
       mesh.position.set(x,y,z); mesh.castShadow = opts.castShadow !== false; mesh.receiveShadow = true;
       if (opts.rotationY) mesh.rotation.y = opts.rotationY;
-      parent.add(mesh);
+      attachToScene(parent,mesh,'addBox');
       if (opts.collision) collisionMeshes.push(mesh);
       return mesh;
     }
@@ -381,7 +387,7 @@
       geometry.rotateX(-Math.PI/2);
       const mesh=new THREE.Mesh(geometry,material);
       mesh.position.set(x,y-h/2,z);mesh.castShadow=opts.castShadow!==false;mesh.receiveShadow=true;
-      parent.add(mesh);if(opts.collision)collisionMeshes.push(mesh);return mesh;
+      attachToScene(parent,mesh,'addChamferedBox');if(opts.collision)collisionMeshes.push(mesh);return mesh;
     }
     function addWall(x1,z1,x2,z2,material=mats.wall) {
       const dx=x2-x1, dz=z2-z1, len=Math.hypot(dx,dz);
@@ -500,7 +506,7 @@
       const vectors=points.map(p=>p.isVector3?p:new THREE.Vector3(p[0],p[1],p[2]));
       const curve=new THREE.CatmullRomCurve3(vectors,false,'centripetal');
       const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,6,false),material);
-      parent.add(mesh);return mesh;
+      attachToScene(parent,mesh,'addTubeLine');return mesh;
     }
     function addCurvedPanel(parent,cx,cz,radius,startAngle,endAngle,yBottom,yTop,material,segments=72,opts={}) {
       const positions=[],uvs=[],indices=[];
@@ -513,7 +519,7 @@
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
       geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
       geometry.setIndex(indices);geometry.computeVertexNormals();
-      const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=opts.castShadow!==false;mesh.receiveShadow=true;parent.add(mesh);
+      const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=opts.castShadow!==false;mesh.receiveShadow=true;attachToScene(parent,mesh,'addCurvedPanel');
       if(opts.collision)collisionMeshes.push(mesh);return mesh;
     }
     function makeWallInscription(title,lines,x,z,rotationY=0){
@@ -546,7 +552,7 @@
     }
     function addAnnulus(cx,cz,inner,outer,y,material,parent=world) {
       const geometry=new THREE.RingGeometry(inner,outer,112);geometry.rotateX(-Math.PI/2);
-      const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,y,cz);mesh.receiveShadow=true;parent.add(mesh);return mesh;
+      const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,y,cz);mesh.receiveShadow=true;attachToScene(parent,mesh,'addAnnulus');return mesh;
     }
     function addArcBand(cx,cz,r,y,height,material,segments=64,skipAngles=[]) {
       const group=new THREE.Group();world.add(group);
