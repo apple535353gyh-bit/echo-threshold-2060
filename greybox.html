@@ -843,7 +843,8 @@
 
     // 04 — PERMIT EXIT: pale mineral chamber under a large elliptical skylight, a deliberate tonal reversal.
     const R04={x:-8.0,z:-3.68,r:9.8};
-    const exitWallMat=new THREE.MeshStandardMaterial({color:0xaab3b7,...wallMaps,roughness:.84,metalness:.035,bumpScale:.022,envMapIntensity:.62,side:THREE.DoubleSide});
+    const exitWallMaps=bindSurfaceMaps(stoneMaps,2.2,1.3);
+    const exitWallMat=new THREE.MeshStandardMaterial({color:0xd0d7da,...exitWallMaps,roughness:.78,metalness:.035,bumpScale:.018,envMapIntensity:.78,side:THREE.DoubleSide});
     const exitFloorMat=new THREE.MeshStandardMaterial({color:0x777f83,...floorMaps,roughness:.34,metalness:.16,bumpScale:.018,envMapIntensity:.82});
     const exitRimMat=new THREE.MeshStandardMaterial({color:0xd5dde0,...detailMaps,roughness:.25,metalness:.74,bumpScale:.008,emissive:0x252e33,emissiveIntensity:.08,envMapIntensity:1.12});
     // The 03→04 passage enters the circular hall through its south-east portal; the west portal remains the final OUT.
