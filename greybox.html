@@ -645,14 +645,15 @@
     const registrationTexture=new THREE.CanvasTexture(registrationCanvas);
     registrationTexture.colorSpace=THREE.SRGBColorSpace;
     registrationTexture.needsUpdate=true;
-    // Separate front/back surfaces carry opposite UV orientations so both sides read normally.
-    const registrationFrontTexture=registrationTexture.clone();
-    registrationFrontTexture.wrapS=THREE.RepeatWrapping;
-    registrationFrontTexture.repeat.x=-1;
-    registrationFrontTexture.offset.x=1;
-    registrationFrontTexture.needsUpdate=true;
-    const displayBackMat=new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.93,side:THREE.BackSide,depthWrite:false});
-    const displayFrontMat=new THREE.MeshBasicMaterial({map:registrationFrontTexture,transparent:true,opacity:.93,side:THREE.FrontSide,depthWrite:false});
+    // The panel winding points toward the circle centre. The 01 chamber is on the BACK side,
+    // so that side must use mirrored U coordinates to read normally from the visitor's viewpoint.
+    const registrationBackTexture=registrationTexture.clone();
+    registrationBackTexture.wrapS=THREE.RepeatWrapping;
+    registrationBackTexture.repeat.x=-1;
+    registrationBackTexture.offset.x=1;
+    registrationBackTexture.needsUpdate=true;
+    const displayBackMat=new THREE.MeshBasicMaterial({map:registrationBackTexture,transparent:true,opacity:.93,side:THREE.BackSide,depthWrite:false});
+    const displayFrontMat=new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.93,side:THREE.FrontSide,depthWrite:false});
     addCurvedPanel(world,displayCx,R01.z,displayRadius-.035,displayA0,displayA1,1.46,3.98,displayBackMat,96,{castShadow:false});
     addCurvedPanel(world,displayCx,R01.z,displayRadius+.035,displayA0,displayA1,1.46,3.98,displayFrontMat,96,{castShadow:false});
     const arcPoints=(radius,y)=>{const a=[];for(let i=0;i<=96;i++){const t=i/96,ang=displayA0+(displayA1-displayA0)*t;a.push([displayCx+radius*Math.cos(ang),y,R01.z+radius*Math.sin(ang)]);}return a;};
