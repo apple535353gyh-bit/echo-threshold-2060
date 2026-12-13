@@ -521,17 +521,17 @@
     addWall(site.west,site.south,site.east,site.south,mats.wallDark);
     addWall(site.west,site.north,site.east,site.north,mats.wallDark);
     addWall(site.east,site.south,site.east,site.north,mats.wallDark);
-    addWall(site.west,site.south,site.west,-5.38,mats.wallDark);
-    addWall(site.west,-1.98,site.west,10.1,mats.wallDark);
-    addWall(site.west,13.5,site.west,site.north,mats.wallDark);
+    addWall(site.west,site.south,site.west,-5.68,mats.wallDark);
+    addWall(site.west,-1.68,site.west,9.8,mats.wallDark);
+    addWall(site.west,13.8,site.west,site.north,mats.wallDark);
     // A continuous brushed-metal coping makes the rectangular enclosure legible in bird's-eye view.
     const siteCapY=wallHeight+.035,siteCapR=.052;
     addTubeLine(world,[[site.west,siteCapY,site.south],[site.east,siteCapY,site.south]],siteCapR,mats.trim,160);
     addTubeLine(world,[[site.west,siteCapY,site.north],[site.east,siteCapY,site.north]],siteCapR,mats.trim,160);
     addTubeLine(world,[[site.east,siteCapY,site.south],[site.east,siteCapY,site.north]],siteCapR,mats.trim,128);
-    addTubeLine(world,[[site.west,siteCapY,site.south],[site.west,siteCapY,-5.38]],siteCapR,mats.trim,48);
-    addTubeLine(world,[[site.west,siteCapY,-1.98],[site.west,siteCapY,10.1]],siteCapR,mats.trim,64);
-    addTubeLine(world,[[site.west,siteCapY,13.5],[site.west,siteCapY,site.north]],siteCapR,mats.trim,48);
+    addTubeLine(world,[[site.west,siteCapY,site.south],[site.west,siteCapY,-5.68]],siteCapR,mats.trim,48);
+    addTubeLine(world,[[site.west,siteCapY,-1.68],[site.west,siteCapY,9.8]],siteCapR,mats.trim,64);
+    addTubeLine(world,[[site.west,siteCapY,13.8],[site.west,siteCapY,site.north]],siteCapR,mats.trim,48);
     function addCurvedPanel(parent,cx,cz,radius,startAngle,endAngle,yBottom,yTop,material,segments=72,opts={}) {
       const positions=[],uvs=[],indices=[];
       for(let i=0;i<=segments;i++){
@@ -624,13 +624,13 @@
     // not at the room centroid, so the camera never starts inside the central exhibit placeholder.
     // 01 — VOICE REGISTRATION: a dark intake chamber with a suspended curved optical membrane.
     const R01={x:-13.0,z:11.8};
-    addRectRoom(-17.1,-8.9,7.6,16.0,{west:[10.1,13.5],east:[10.1,13.5]});
+    addRectRoom(-17.1,-8.9,7.6,16.0,{west:[9.8,13.8],east:[9.8,13.8]});
     // Silver wall caps trace the exact door openings on the rectangular intake room.
     [[[-17.1,4.28,16.0],[-8.9,4.28,16.0]],[[-17.1,4.28,7.6],[-8.9,4.28,7.6]],
-     [[-17.1,4.28,7.6],[-17.1,4.28,10.1]],[[-17.1,4.28,13.5],[-17.1,4.28,16.0]],
-     [[-8.9,4.28,7.6],[-8.9,4.28,10.1]],[[-8.9,4.28,13.5],[-8.9,4.28,16.0]]]
+     [[-17.1,4.28,7.6],[-17.1,4.28,9.8]],[[-17.1,4.28,13.8],[-17.1,4.28,16.0]],
+     [[-8.9,4.28,7.6],[-8.9,4.28,9.8]],[[-8.9,4.28,13.8],[-8.9,4.28,16.0]]]
       .forEach(p=>addTubeLine(world,p,.045,mats.trim,48));
-    addCorridor([[-20.5,11.8],[-17.1,11.8]],3.4,false);
+    addCorridor([[-20.5,11.8],[-17.1,11.8]],4.0,false);
     // Concrete wall joints: deep shadow reveals, not decorative bars.
     for(let x=-16.65;x<-9.25;x+=1.62){
       addBox(world,.018,4.02,.022,mats.featureDark,x,2.08,7.735,{castShadow:false});
@@ -724,7 +724,8 @@
     // The outer walking ring remains at datum 0; the central listening well descends in five shallow steps.
     const pitBase=new THREE.Mesh(new THREE.CylinderGeometry(5.93,5.93,.16,112),mats.pit);
     pitBase.position.set(R02.x,-1.10,R02.z);pitBase.receiveShadow=true;world.add(pitBase);
-    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,[{center:Math.PI,half:.25},{center:-.90,half:.25}],mats.wallDark);
+    const R02Portals=[{center:Math.PI,half:.34},{center:-.90,half:.34}];
+    addArcWall(R02.x,R02.z,R02.r,-Math.PI,Math.PI,R02Portals,mats.wallDark);
 
     const stepBands=[
       {inner:5.02,outer:5.92,y:-.12,r:5.02},
@@ -756,16 +757,15 @@
     addBox(world,1.65,.08,2.75,mats.pit,R02.x-5.35,.04,R02.z);
 
     // Tall acoustic chamber: deep mineral wall panels, horizontal shadow reveals and vertical steel ribs.
-    addArcBand(R02.x,R02.z,6.88,.48,.34,mats.featureDark,112);
-    addArcBand(R02.x,R02.z,6.88,1.28,.055,mats.trim,112);
-    addArcBand(R02.x,R02.z,6.88,4.55,.18,mats.featureDark,112);
-    addArcBand(R02.x,R02.z,6.88,5.78,.34,mats.wallDark,112);
-    addArcBand(R02.x,R02.z,6.88,6.92,.48,mats.featureDark,112);
+    addArcBand(R02.x,R02.z,6.88,.48,.34,mats.featureDark,112,R02Portals);
+    addArcBand(R02.x,R02.z,6.88,1.28,.055,mats.trim,112,R02Portals);
+    addArcBand(R02.x,R02.z,6.88,4.55,.18,mats.featureDark,112,R02Portals);
+    addArcBand(R02.x,R02.z,6.88,5.78,.34,mats.wallDark,112,R02Portals);
+    addArcBand(R02.x,R02.z,6.88,6.92,.48,mats.featureDark,112,R02Portals);
     for(let i=0;i<48;i++){
       const a=-Math.PI+(i+.5)*Math.PI*2/48;
-      const dWest=Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)));
-      const dSouth=Math.abs(Math.atan2(Math.sin(a+Math.PI/2),Math.cos(a+Math.PI/2)));
-      if(dWest<.24||dSouth<.25)continue;
+      const blockedByPortalFrame=R02Portals.some(o=>Math.abs(Math.atan2(Math.sin(a-o.center),Math.cos(a-o.center)))<.37);
+      if(blockedByPortalFrame)continue;
       const x=R02.x+6.84*Math.cos(a),z=R02.z+6.84*Math.sin(a);
       const rib=new THREE.Mesh(new THREE.CylinderGeometry(.035,.052,7.12,10),mats.trim);
       rib.position.set(x,3.56,z);rib.castShadow=true;rib.receiveShadow=true;world.add(rib);
@@ -892,19 +892,21 @@
 
     // 03 — CONVERGENCE ZONE: suspended metal rods form a decaying waveform, cut by the 65% red datum.
     const R03={x:11.25,z:-9.48};
-    addRectRoom(3.72,18.8,-13.48,-5.04,{north:[12.9,16.3],west:[-10.8,-7.4]});
-    [[ [3.72,4.28,-5.04],[12.9,4.28,-5.04] ],[[16.3,4.28,-5.04],[18.8,4.28,-5.04]],
+    addRectRoom(3.72,18.8,-13.48,-5.04,{north:[12.2,17.0],west:[-11.2,-7.0]});
+    [[ [3.72,4.28,-5.04],[12.2,4.28,-5.04] ],[[17.0,4.28,-5.04],[18.8,4.28,-5.04]],
      [[3.72,4.28,-13.48],[18.8,4.28,-13.48]],
-     [[3.72,4.28,-13.48],[3.72,4.28,-10.8]],[[3.72,4.28,-7.4],[3.72,4.28,-5.04]],
+     [[3.72,4.28,-13.48],[3.72,4.28,-11.2]],[[3.72,4.28,-7.0],[3.72,4.28,-5.04]],
      [[18.8,4.28,-13.48],[18.8,4.28,-5.04]]]
       .forEach(p=>addTubeLine(world,p,.045,mats.trim,64));
     // Architectural wall cassettes: large dark mineral panels separated by recessed hairline joints.
     for(let x=4.2;x<18.3;x+=2.12){
       addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-13.34,{castShadow:false});
-      addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-5.18,{castShadow:false});
+      if(x<12.2||x>17.0)addBox(world,.018,4.0,.026,mats.featureDark,x,2.08,-5.18,{castShadow:false});
     }
     addBox(world,14.0,.025,.028,mats.featureDark,11.25,.34,-13.34,{castShadow:false});
-    addBox(world,14.0,.025,.028,mats.featureDark,11.25,3.94,-5.18,{castShadow:false});
+    // The north lintel is intentionally broken over the full-width passage opening.
+    addBox(world,7.95,.025,.028,mats.featureDark,8.225,3.94,-5.18,{castShadow:false});
+    addBox(world,1.8,.025,.028,mats.featureDark,17.9,3.94,-5.18,{castShadow:false});
     // Recessed overhead light slot divided by structural cross ribs.
     const slotLight=new THREE.MeshStandardMaterial({color:0xaebbc1,emissive:0x65747c,emissiveIntensity:.52,roughness:.42,metalness:.24});
     addBox(world,13.2,.055,.82,slotLight,11.25,4.16,-9.48,{castShadow:false});
@@ -956,7 +958,7 @@
     const exitFloorMat=new THREE.MeshStandardMaterial({color:0x777f83,...floorMaps,roughness:.34,metalness:.16,bumpScale:.018,envMapIntensity:.82});
     const exitRimMat=new THREE.MeshStandardMaterial({color:0xd5dde0,...detailMaps,roughness:.25,metalness:.74,bumpScale:.008,emissive:0x252e33,emissiveIntensity:.08,envMapIntensity:1.12});
     // The 03→04 passage enters the circular hall through its south-east portal; the west portal remains the final OUT.
-    const exitOpenings=[{center:Math.PI,half:.18},{center:-.586,half:.18}];
+    const exitOpenings=[{center:Math.PI,half:.26},{center:-.586,half:.26}];
     addCircleFloor(R04.x,R04.z,R04.r,exitFloorMat);
     addArcWall(R04.x,R04.z,R04.r,-Math.PI,Math.PI,exitOpenings,exitWallMat);
     addArcBand(R04.x,R04.z,9.55,.28,.12,exitRimMat,112,exitOpenings);
@@ -1007,10 +1009,10 @@
     // Three connecting passages preserve the order and relative placement of the supplied plan: 01 → 02 → 03 → 04.
     // The west-side opening of 02 receives the first passage; its south-east opening feeds 03.
     // 03's west opening feeds the large circular 04 hall, whose west opening is the final OUT.
-    addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.28],[0.0,9.28],[1.6,9.28]],3.4,true);
+    addCorridor([[-8.9,11.8],[-6.6,11.8],[-4.6,10.6],[-2.6,9.04],[0.0,9.04],[1.6,9.04]],4.0,true);
     const soundExitAngle=-.90;
     const soundExitPoint=[R02.x+R02.r*Math.cos(soundExitAngle),R02.z+R02.r*Math.sin(soundExitAngle)];
-    const soundPassage=addCorridor([soundExitPoint,[14.0,2.8],[16.0,1.55],[17.45,-.15],[18.0,-2.35],[17.2,-4.35],[14.6,-5.04]],3.4,true);
+    const soundPassage=addCorridor([soundExitPoint,[14.0,2.8],[16.0,1.55],[17.45,-.15],[18.0,-2.35],[17.2,-3.55],[15.4,-4.15],[14.6,-4.15],[14.6,-5.04]],4.0,true);
     const soundCurve=new THREE.CatmullRomCurve3(soundPassage.map(p=>new THREE.Vector3(p.x,0,p.z)),false,'catmullrom',.22);
     // Curved voice archive wall: staggered transparent specimen plates with a real waveform texture.
     for(let i=0;i<soundPassage.length-10;i+=15){
@@ -1049,8 +1051,8 @@
     const streamMat=new THREE.PointsMaterial({size:.031,map:glowTexture,transparent:true,opacity:.48,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
     const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
     animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
-    const responsibilityPassage=addCorridor([[3.72,-9.1],[2.55,-9.1],[1.25,-9.1],[.12,-9.1]],3.4,true);
-    addCorridor([[-17.8,-3.68],[-20.5,-3.68]],3.4,false);
+    const responsibilityPassage=addCorridor([[3.72,-9.1],[2.85,-9.1],[2.05,-9.45],[1.56,-10.04],[.14,-9.1]],4.0,true);
+    addCorridor([[-17.8,-3.68],[-20.5,-3.68]],4.0,false);
     // The 03→04 threshold is a straight bridge aligned with the south-east portal of hall 04.
     addChamferedBox(world,3.48,.12,3.08,mats.featureDark,1.92,.08,-9.1,.055,{castShadow:false});
     addTubeLine(world,[[3.58,.16,-10.62],[.22,.16,-10.62]],.018,mats.trim,64);
