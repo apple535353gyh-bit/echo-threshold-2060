@@ -284,11 +284,16 @@
       const geometry=new THREE.RingGeometry(inner,outer,112);geometry.rotateX(-Math.PI/2);
       const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,y,cz);mesh.receiveShadow=true;parent.add(mesh);return mesh;
     }
-    function addArcBand(cx,cz,r,y,height,material,segments=64) {
+    function addArcBand(cx,cz,r,y,height,material,segments=64,skipAngles=[]) {
       const group=new THREE.Group();world.add(group);
       const step=Math.PI*2/segments;
       for(let i=0;i<segments;i++){
         const a=(i+.5)*step-Math.PI;
+        const skip=(skipAngles||[]).some(o=>{
+          const d=Math.atan2(Math.sin(a-o.center),Math.cos(a-o.center));
+          return Math.abs(d)<o.half;
+        });
+        if(skip)continue;
         const len=2*r*Math.sin(step/2)+.035;
         const mesh=new THREE.Mesh(new THREE.BoxGeometry(len,height,.20),material);
         mesh.position.set(cx+r*Math.cos(a),y,cz+r*Math.sin(a));
@@ -555,12 +560,16 @@
     const exitWallMat=new THREE.MeshStandardMaterial({color:0x9aa0a1,roughness:.76,metalness:.035});
     const exitFloorMat=new THREE.MeshStandardMaterial({color:0x737a7c,roughness:.27,metalness:.32});
     const exitRimMat=new THREE.MeshStandardMaterial({color:0xe0e5e6,roughness:.22,metalness:.42,emissive:0x566166,emissiveIntensity:.2});
+    // The 03→04 passage enters the circular hall through its south-east portal; the west portal remains the final OUT.
+    const exitOpenings=[{center:Math.PI,half:.24},{center:-.586,half:.24}];
     addCircleFloor(R04.x,R04.z,R04.r,exitFloorMat);
-    addArcWall(R04.x,R04.z,R04.r,-Math.PI,Math.PI,[{center:0,half:.2},{center:Math.PI,half:.2}],exitWallMat);
-    addArcBand(R04.x,R04.z,9.55,.28,.12,exitRimMat,112);
-    addArcBand(R04.x,R04.z,9.55,3.88,.075,exitRimMat,112);
+    addArcWall(R04.x,R04.z,R04.r,-Math.PI,Math.PI,exitOpenings,exitWallMat);
+    addArcBand(R04.x,R04.z,9.55,.28,.12,exitRimMat,112,exitOpenings);
+    addArcBand(R04.x,R04.z,9.55,3.88,.075,exitRimMat,112,exitOpenings);
     for(let i=0;i<32;i++){
       const a=-Math.PI+(i+.5)*Math.PI*2/32;
+      const skip=exitOpenings.some(o=>Math.abs(Math.atan2(Math.sin(a-o.center),Math.cos(a-o.center)))<o.half);
+      if(skip)continue;
       const x=R04.x+9.52*Math.cos(a),z=R04.z+9.52*Math.sin(a);
       const rib=addBox(world,.075,3.65,.11,exitRimMat,x,2.0,z,{castShadow:false});
       rib.rotation.y=-a-Math.PI/2;
@@ -623,7 +632,7 @@
     const streamMat=new THREE.PointsMaterial({size:.043,map:glowTexture,transparent:true,opacity:.72,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
     const archiveStream=new THREE.Points(streamGeo,streamMat);world.add(archiveStream);
     animatedFields.push({kind:'stream',object:archiveStream,geometry:streamGeo,base:streamBase,side:streamSide,curve:soundCurve});
-    const responsibilityPassage=addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35],[1.8,-3.68]],2.45,true);
+    const responsibilityPassage=addCorridor([[3.72,-9.1],[1.8,-9.1],[0.0,-9.1],[-1.0,-8.35],[-1.45,-7.0],[-1.4,-5.5],[-.6,-4.35]],2.45,true);
     addCorridor([[-17.8,-3.68],[-19.5,-3.68]],2.65,false);
     // Four responsibility cables hang over the narrow passage. The fourth is severed with a visible 80 cm gap.
     [2.45,1.65,.85,.05].forEach((x,i)=>addCable(x,-9.1,i===3));
@@ -673,7 +682,7 @@
       {x:-18.6,z:11.8,yaw:-Math.PI/2,pitch:0,name:'认知登记站',en:'01 / VOICE REGISTRATION'},
       {x:3.65,z:9.04,yaw:-Math.PI/2,pitch:.10,name:'未成形区',en:'02 / UNFORMED ZONE'},
       {x:14.55,z:-6.35,yaw:0.78,pitch:0,name:'判断收敛场',en:'03 / CONVERGENCE ZONE'},
-      {x:1.05,z:-3.68,yaw:Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
+      {x:-.6,z:-4.35,yaw:Math.PI/2,pitch:0,name:'认知许可出口',en:'04 / PERMIT EXIT'}
     ];
     let yaw=-Math.PI/2,pitch=0,topView=false,roofOn=false,previousPose=null;
     let activeRoom=0;
@@ -707,14 +716,21 @@
       const room=locateRoom(camera.position.x,camera.position.z);if(room>=0)setActiveRoom(room);
     }
     function tryMove(dx,dz){
-      const length=Math.hypot(dx,dz);if(length<1e-6)return;
-      const dir=new THREE.Vector3(dx/length,0,dz/length);
-      const origin=new THREE.Vector3(camera.position.x,1.0,camera.position.z);
-      raycaster.set(origin,dir);raycaster.far=length+.42;
-      const hits=raycaster.intersectObjects(collisionMeshes,false);
-      if(!hits.length){camera.position.x+=dx;camera.position.z+=dz;return;}
-      const allowed=Math.max(0,hits[0].distance-.42);
-      if(allowed>0){camera.position.x+=dir.x*Math.min(length,allowed);camera.position.z+=dir.z*Math.min(length,allowed);}
+      const clearance=.30;
+      function moveAxis(amount,axis){
+        if(Math.abs(amount)<1e-6)return;
+        const sign=Math.sign(amount);
+        const dir=new THREE.Vector3(axis==='x'?sign:0,0,axis==='z'?sign:0);
+        const origin=new THREE.Vector3(camera.position.x,1.0,camera.position.z);
+        raycaster.set(origin,dir);raycaster.far=Math.abs(amount)+clearance;
+        const hits=raycaster.intersectObjects(collisionMeshes,false);
+        const hit=hits.find(h=>h.distance>.015);
+        const allowed=hit?Math.max(0,Math.min(Math.abs(amount),hit.distance-clearance)):Math.abs(amount);
+        camera.position[axis]+=sign*allowed;
+      }
+      // Sliding on one axis after a collision on the other keeps narrow curved passages traversable.
+      moveAxis(dx,'x');
+      moveAxis(dz,'z');
     }
     const animationClock=new THREE.Clock();
     function animate(){
