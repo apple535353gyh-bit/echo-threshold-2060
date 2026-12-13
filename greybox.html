@@ -642,7 +642,13 @@
     registrationCtx.strokeStyle='rgba(143,39,49,.96)';registrationCtx.lineWidth=2.5;registrationCtx.beginPath();registrationCtx.moveTo(125,420);registrationCtx.lineTo(1675,420);registrationCtx.stroke();
     registrationCtx.fillStyle='#9daab1';registrationCtx.font='18px monospace';registrationCtx.fillText('PROTOCOL 00  /  STANDBY',72,585);
     registrationCtx.textAlign='right';registrationCtx.fillText('[ HOLD TO SPEAK ]',1728,585);registrationCtx.textAlign='left';
-    const registrationTexture=new THREE.CanvasTexture(registrationCanvas);registrationTexture.colorSpace=THREE.SRGBColorSpace;
+    const registrationTexture=new THREE.CanvasTexture(registrationCanvas);
+    registrationTexture.colorSpace=THREE.SRGBColorSpace;
+    // The curved screen is viewed from the outside of its arc; reverse U so the front-facing text reads normally.
+    registrationTexture.wrapS=THREE.RepeatWrapping;
+    registrationTexture.repeat.x=-1;
+    registrationTexture.offset.x=1;
+    registrationTexture.needsUpdate=true;
     const displayDataMat=new THREE.MeshBasicMaterial({map:registrationTexture,transparent:true,opacity:.93,side:THREE.DoubleSide,depthWrite:false});
     addCurvedPanel(world,displayCx,R01.z,displayRadius-.035,displayA0,displayA1,1.46,3.98,displayDataMat,96,{castShadow:false});
     const arcPoints=(radius,y)=>{const a=[];for(let i=0;i<=96;i++){const t=i/96,ang=displayA0+(displayA1-displayA0)*t;a.push([displayCx+radius*Math.cos(ang),y,R01.z+radius*Math.sin(ang)]);}return a;};
